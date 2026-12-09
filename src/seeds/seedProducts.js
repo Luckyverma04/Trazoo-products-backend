@@ -306,7 +306,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Dry Fruit Packs",
     brand: "Trazoo Curated",
     images: [
-      "/images/products/4-jar-dry-fruit-box.png",
+      "/images/products/mixed-dry-fruits-gift-pack-300g-classic.png",
     ],
     shortDescription:
       "300g classic festive pack of California almonds, W240 cashews, pistachios, and golden raisins with custom company branding sleeve.",
@@ -336,7 +336,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Dry Fruit Packs",
     brand: "Trazoo Curated",
     images: [
-      "/images/products/4-jar-dry-fruit-box.png",
+      "/images/products/mixed-dry-fruits-gift-box-200g-premium-jar.png",
     ],
     shortDescription:
       "200g airtight premium glass-jar assortment of roasted & salted dry fruits inside a custom-branded festive rigid box.",
@@ -366,7 +366,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Dry Fruit Packs",
     brand: "Trazoo Curated",
     images: [
-      "/images/products/6-jar-royal-dry-fruit-box.png",
+      "/images/products/mixed-dry-fruits-luxury-gift-hamper-300g.png",
     ],
     shortDescription:
       "300g luxury rigid-box dry fruit hamper with premium roasted almonds, cashews, pistachios, and gold-foiled corporate message card.",
@@ -519,7 +519,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Dry Fruit Gift Boxes",
     brand: "Trazoo Curated",
     images: [
-      "/images/products/diamond-dry-fruit-box.png",
+      "/images/products/diamond-shaped-grand-dry-fruit-box-650g.png",
     ],
     shortDescription:
       "Premium 6-section diamond festive box packed with assorted roasted & classic dry fruits for leadership and VIP clients.",
@@ -549,7 +549,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Dry Fruit Gift Boxes",
     brand: "Trazoo Curated",
     images: [
-      "/images/products/4-jar-dry-fruit-box.png",
+      "/images/products/wooden-velvet-carved-dry-fruit-box-400g.png",
     ],
     shortDescription:
       "Reusable handcrafted wooden & velvet-lined 4-partition keepsake box filled with 400g curated festive dry fruits.",
@@ -579,7 +579,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Festive Hampers",
     brand: "Trazoo Curated",
     images: [
-      "/images/products/6-jar-royal-dry-fruit-box.png",
+      "/images/products/festive-dry-fruit-chocolate-signature-hamper.png",
     ],
     shortDescription:
       "4 dry fruit jars paired with artisan chocolate bars & personalized corporate greeting card in a rigid magnetic gift box.",
@@ -671,7 +671,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Dining & Tableware",
     brand: "Fine Bone China / Ceramic",
     images: [
-      "/images/products/opalware-dinner-plate-set.png",
+      "/images/products/6-piece-cup-saucer-tea-gift-set.png",
     ],
     shortDescription:
       "6-piece fine ceramic / bone china cup and saucer set with subtle gold rim in a satin-lined presentation box.",
@@ -760,7 +760,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Glassware",
     brand: "Multiple Brands Available (Borosil / Yera)",
     images: [
-      "/images/products/crystal-glass-set.png",
+      "/images/products/6-piece-glass-pudding-serving-bowl-set.png",
     ],
     shortDescription:
       "6-piece tempered clear glass dessert & serving bowl set with matching spoons in a festive corporate gift pack.",
@@ -789,7 +789,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Cookware",
     brand: "Multiple Brands Available (Prestige / Wonderchef)",
     images: [
-      "/images/products/insulated-casserole-set.png",
+      "/images/products/3-piece-non-stick-cookware-gift-set.png",
     ],
     shortDescription:
       "PFOA-free 3-piece granite/non-stick cookware gift set containing Dosa Tawa, Fry Pan & Kadhai with tempered glass lid.",
@@ -1235,7 +1235,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Gift Sets",
     brand: "Multiple Brands Available",
     images: [
-      "/images/products/corporate-welcome-kit.png",
+      "/images/products/magnetic-executive-diary-metal-pen-combo.png",
     ],
     shortDescription:
       "Two-piece presentation box containing an A5 PU leatherette diary and matching anodized metal rollerball pen.",

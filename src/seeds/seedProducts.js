@@ -15,7 +15,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Coffee Makers",
     brand: "Agaro",
     images: [
-      "https://images.unsplash.com/photo-1517668808822-9ebb02f2a0e6?auto=format&fit=crop&w=800&q=80",
+      "/images/products/agaro-royal-drip-coffee-maker-750w.png",
     ],
     shortDescription:
       "750W 5-cup drip coffee maker with reusable mesh filter, borosilicate carafe, and anti-drip warming plate for executive & festive gifting.",
@@ -45,7 +45,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Kitchen Appliances",
     brand: "Wonderchef",
     images: [
-      "https://images.unsplash.com/photo-1648146299011-764681cb8aa7?auto=format&fit=crop&w=800&q=80",
+      "/images/products/wonderchef-air-fryer.png",
     ],
     shortDescription:
       "Compact oil-free rapid air circulation fryer with temperature control and non-stick crisper basket — high-perceived-value festive & milestone gift.",
@@ -74,7 +74,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Luggage",
     brand: "American Tourister",
     images: [
-      "https://images.unsplash.com/photo-1565026057447-bc90a3dceb87?auto=format&fit=crop&w=800&q=80",
+      "/images/products/american-tourister-alvin-rt-trolley-luggage.png",
     ],
     shortDescription:
       "Branded 360° 4-wheel cabin trolley with number lock and telescopic handle — ideal for milestone awards, dealer schemes, and VIP client gifting.",
@@ -103,7 +103,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Blenders & Juicers",
     brand: "Borosil",
     images: [
-      "https://images.unsplash.com/photo-1570222094114-d054a817e56b?auto=format&fit=crop&w=800&q=80",
+      "/images/products/borosil-nutrifresh-nb07-juicer-smoothie-maker.png",
     ],
     shortDescription:
       "High-speed Borosil nutri-blender with stainless steel blades and travel sipper jars for healthy desk and home routines.",
@@ -132,7 +132,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Kitchen Appliances",
     brand: "Lifelong",
     images: [
-      "https://images.unsplash.com/photo-1585659722983-3a675dabf23d?auto=format&fit=crop&w=800&q=80",
+      "/images/products/lifelong-llot10a-10l-oven-otg.png",
     ],
     shortDescription:
       "10L compact OTG oven with temperature dial, 60-minute timer, and baking tray — popular Diwali & employee milestone appliance.",
@@ -161,7 +161,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Home Care",
     brand: "Borosil",
     images: [
-      "https://images.unsplash.com/photo-1558317374-067fb5f30001?auto=format&fit=crop&w=800&q=80",
+      "/images/products/borosil-handheld-garment-steamer-gs03.png",
     ],
     shortDescription:
       "Fast-heat portable vertical garment steamer safe on formals, kurtas, and travel wear — thoughtful executive and festive gift.",
@@ -190,7 +190,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Electric Kettles",
     brand: "Pigeon",
     images: [
-      "https://images.unsplash.com/photo-1594212699903-ec8a3eca50f5?auto=format&fit=crop&w=800&q=80",
+      "/images/products/pigeon-electric-kettle.png",
     ],
     shortDescription:
       "Stainless steel rapid-boil electric kettle with auto shut-off and 360° swivel base, trusted for large-scale Diwali & institutional batches.",
@@ -219,7 +219,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Totes & Handbags",
     brand: "Lavie",
     images: [
-      "https://images.unsplash.com/photo-1590874103328-eac38a683ce7?auto=format&fit=crop&w=800&q=80",
+      "/images/products/lavie-premium-tote-bag.png",
     ],
     shortDescription:
       "Structured Lavie faux-leather work tote with roomy zip compartments and refined metal hardware for client & leadership gifting.",
@@ -248,7 +248,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Chargers & Hubs",
     brand: "Zebronics",
     images: [
-      "https://images.unsplash.com/photo-1586816879360-004f5b0c51e3?auto=format&fit=crop&w=800&q=80",
+      "/images/products/zebronics-wireless-charger.png",
     ],
     shortDescription:
       "Sleek Zebronics Qi fast wireless charging pad with over-voltage protection and Type-C input for modern hybrid work desks.",
@@ -277,7 +277,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Kitchen Appliances",
     brand: "Butterfly",
     images: [
-      "https://images.unsplash.com/photo-1556910103-1c02745aae4d?auto=format&fit=crop&w=800&q=80",
+      "/images/products/butterfly-turbo-pro-induction-cooktop.png",
     ],
     shortDescription:
       "High-efficiency micro-crystal glass induction cooktop with preset Indian cooking modes — proven favourite for Diwali & channel incentives.",
@@ -306,7 +306,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Dry Fruit Packs",
     brand: "Trazoo Curated",
     images: [
-      "https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=800&q=80",
+      "/images/products/mixed-dry-fruits-gift-pack-300g-classic.png",
     ],
     shortDescription:
       "300g classic festive pack of California almonds, W240 cashews, pistachios, and golden raisins with custom company branding sleeve.",
@@ -336,7 +336,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Dry Fruit Packs",
     brand: "Trazoo Curated",
     images: [
-      "https://images.unsplash.com/photo-1511920170033-f8396924c348?auto=format&fit=crop&w=800&q=80",
+      "/images/products/mixed-dry-fruits-gift-box-200g-premium-jar.png",
     ],
     shortDescription:
       "200g airtight premium glass-jar assortment of roasted & salted dry fruits inside a custom-branded festive rigid box.",
@@ -366,7 +366,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Dry Fruit Packs",
     brand: "Trazoo Curated",
     images: [
-      "https://images.unsplash.com/photo-1549465220-1a8b9238cd48?auto=format&fit=crop&w=800&q=80",
+      "/images/products/mixed-dry-fruits-luxury-gift-hamper-300g.png",
     ],
     shortDescription:
       "300g luxury rigid-box dry fruit hamper with premium roasted almonds, cashews, pistachios, and gold-foiled corporate message card.",
@@ -396,7 +396,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Eco & Conference Bags",
     brand: "Trazoo Curated",
     images: [
-      "https://images.unsplash.com/photo-1622560480605-d83c853bc5c3?auto=format&fit=crop&w=800&q=80",
+      "/images/products/eco-khadi-hand-bag.png",
     ],
     shortDescription:
       "Handwoven reusable eco khadi conference & kit carry bag with wide gusset and crisp multi-color logo screen print.",
@@ -429,7 +429,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Dry Fruit Gift Boxes",
     brand: "Trazoo Curated",
     images: [
-      "https://images.unsplash.com/photo-1599599810769-bcde5a160d32?auto=format&fit=crop&w=800&q=80",
+      "/images/products/4-jar-classic-dry-fruit-gift-box-400g.png",
     ],
     shortDescription:
       "Almonds, cashews, raisins, and pistachios packed in 4 airtight PET/glass jars inside a custom-branded rigid festive box.",
@@ -459,7 +459,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Dry Fruit Gift Boxes",
     brand: "Trazoo Curated",
     images: [
-      "https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?auto=format&fit=crop&w=800&q=80",
+      "/images/products/6-jar-royal-dry-fruit-gift-box-600g.png",
     ],
     shortDescription:
       "Almonds, cashews, pistachios, walnuts, raisins & anjeer in 6 sealed jars presented inside a gold-foiled corporate box.",
@@ -489,7 +489,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Dry Fruit Gift Boxes",
     brand: "Trazoo Curated",
     images: [
-      "https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=800&q=80",
+      "/images/products/diamond-shaped-luxury-dry-fruit-box-450g.png",
     ],
     shortDescription:
       "Signature festive metallic hardboard diamond-cut box featuring 4 premium dry fruit sections & custom logo sleeve.",
@@ -519,7 +519,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Dry Fruit Gift Boxes",
     brand: "Trazoo Curated",
     images: [
-      "https://images.unsplash.com/photo-1549007994-cb92caebd54b?auto=format&fit=crop&w=800&q=80",
+      "/images/products/diamond-shaped-grand-dry-fruit-box-650g.png",
     ],
     shortDescription:
       "Premium 6-section diamond festive box packed with assorted roasted & classic dry fruits for leadership and VIP clients.",
@@ -549,7 +549,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Dry Fruit Gift Boxes",
     brand: "Trazoo Curated",
     images: [
-      "https://images.unsplash.com/photo-1513885535751-8b9238bd345a?auto=format&fit=crop&w=800&q=80",
+      "/images/products/wooden-velvet-carved-dry-fruit-box-400g.png",
     ],
     shortDescription:
       "Reusable handcrafted wooden & velvet-lined 4-partition keepsake box filled with 400g curated festive dry fruits.",
@@ -579,7 +579,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Festive Hampers",
     brand: "Trazoo Curated",
     images: [
-      "https://images.unsplash.com/photo-1548907040-4baa42d10919?auto=format&fit=crop&w=800&q=80",
+      "/images/products/festive-dry-fruit-chocolate-signature-hamper.png",
     ],
     shortDescription:
       "4 dry fruit jars paired with artisan chocolate bars & personalized corporate greeting card in a rigid magnetic gift box.",
@@ -613,7 +613,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Dining & Tableware",
     brand: "Multiple Brands Available (La Opala / Borosil / Cello)",
     images: [
-      "https://images.unsplash.com/photo-1610701596007-11502861dcfa?auto=format&fit=crop&w=800&q=80",
+      "/images/products/18-piece-opalware-dinner-plate-set.png",
     ],
     shortDescription:
       "Toughened chip-resistant 18-piece opalware set with full plates, quarter plates & veg bowls in a corporate gift box.",
@@ -642,7 +642,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Glassware",
     brand: "Multiple Brands Available (Borosil / Ocean)",
     images: [
-      "https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?auto=format&fit=crop&w=800&q=80",
+      "/images/products/6-piece-premium-crystal-glass-tumbler-set.png",
     ],
     shortDescription:
       "Boxed 6-piece clarity crystal water/juice glass tumbler set — classic, budget-friendly festive & employee gift.",
@@ -671,7 +671,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Dining & Tableware",
     brand: "Fine Bone China / Ceramic",
     images: [
-      "https://images.unsplash.com/photo-1577937927133-66ef06acdf18?auto=format&fit=crop&w=800&q=80",
+      "/images/products/6-piece-cup-saucer-tea-gift-set.png",
     ],
     shortDescription:
       "6-piece fine ceramic / bone china cup and saucer set with subtle gold rim in a satin-lined presentation box.",
@@ -701,7 +701,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Cutlery & Tableware",
     brand: "Multiple Brands Available",
     images: [
-      "https://images.unsplash.com/photo-1585515320310-259814833e62?auto=format&fit=crop&w=800&q=80",
+      "/images/products/24-piece-stainless-steel-cutlery-velvet-box.png",
     ],
     shortDescription:
       "24-piece mirror-finish stainless steel cutlery set (dinner spoons, forks, tea spoons, knives) in silver or gold finish inside a velvet box.",
@@ -731,7 +731,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Kitchen & Dining",
     brand: "Multiple Brands Available (Milton / Cello)",
     images: [
-      "https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?auto=format&fit=crop&w=800&q=80",
+      "/images/products/3-piece-insulated-hot-pot-casserole-set.png",
     ],
     shortDescription:
       "PU-insulated stainless-steel inner 3-piece hot-pot casserole set (500 ml, 1000 ml, 1500 ml) keeping meals warm for hours.",
@@ -760,7 +760,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Glassware",
     brand: "Multiple Brands Available (Borosil / Yera)",
     images: [
-      "https://images.unsplash.com/photo-1578916171728-46686eac8d58?auto=format&fit=crop&w=800&q=80",
+      "/images/products/6-piece-glass-pudding-serving-bowl-set.png",
     ],
     shortDescription:
       "6-piece tempered clear glass dessert & serving bowl set with matching spoons in a festive corporate gift pack.",
@@ -789,7 +789,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Cookware",
     brand: "Multiple Brands Available (Prestige / Wonderchef)",
     images: [
-      "https://images.unsplash.com/photo-1584990347449-a2d4c2c044c9?auto=format&fit=crop&w=800&q=80",
+      "/images/products/3-piece-non-stick-cookware-gift-set.png",
     ],
     shortDescription:
       "PFOA-free 3-piece granite/non-stick cookware gift set containing Dosa Tawa, Fry Pan & Kadhai with tempered glass lid.",
@@ -818,7 +818,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Kitchen Appliances",
     brand: "Multiple Brands Available (Prestige / Pigeon / Bajaj)",
     images: [
-      "https://images.unsplash.com/photo-1528735602780-2552fd46c7af?auto=format&fit=crop&w=800&q=80",
+      "/images/products/electric-sandwich-maker-grill-toaster.png",
     ],
     shortDescription:
       "750W non-stick fixed-grill sandwich toaster with power indicators and cool-touch handle — practical festive & employee gift.",
@@ -847,7 +847,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Kitchen Appliances",
     brand: "Multiple Brands Available (Bajaj / Prestige / Butterfly)",
     images: [
-      "https://images.unsplash.com/photo-1570222094114-d054a817e56b?auto=format&fit=crop&w=800&q=80",
+      "/images/products/3-jar-mixer-grinder-500w-750w.png",
     ],
     shortDescription:
       "Heavy-duty copper motor mixer grinder with 3 stainless steel jars (liquidizing, dry, chutney) for premium milestone & Diwali awards.",
@@ -876,7 +876,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Tiffins & Lunchboxes",
     brand: "Multiple Brands Available (Milton / Borosil)",
     images: [
-      "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80",
+      "/images/products/stainless-steel-3-container-insulated-lunchbox-set.png",
     ],
     shortDescription:
       "Leak-proof 3-container stainless steel insulated office lunchbox with soft washable carry jacket — high daily utility for teams.",
@@ -906,7 +906,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Wellness Drinkware",
     brand: "Trazoo Curated",
     images: [
-      "https://images.unsplash.com/photo-1556228578-8c89e6adf883?auto=format&fit=crop&w=800&q=80",
+      "/images/products/pure-copper-bottle-2-glass-gift-set.png",
     ],
     shortDescription:
       "1L hammered pure food-grade copper bottle with two matching tumblers inside a velvet-lined rigid corporate gift box.",
@@ -936,7 +936,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Kitchen Storage",
     brand: "Multiple Brands Available (Borosil / Cello)",
     images: [
-      "https://images.unsplash.com/photo-1584568694244-14fbdf83bd30?auto=format&fit=crop&w=800&q=80",
+      "/images/products/airtight-glass-kitchen-storage-jar-set-4.png",
     ],
     shortDescription:
       "Set of 4 borosilicate glass storage containers with airtight bamboo/stainless steel lids in a branded gift box.",
@@ -965,7 +965,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Kitchen & Dining",
     brand: "Multiple Brands Available",
     images: [
-      "https://images.unsplash.com/photo-1596040033229-a9821ebd058d?auto=format&fit=crop&w=800&q=80",
+      "/images/products/stainless-steel-7-cup-spice-box-masala-dabba.png",
     ],
     shortDescription:
       "Mirror-finish heavy-gauge stainless steel 7-cup spice box with shatterproof see-through lid and measuring spoon.",
@@ -994,7 +994,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Home Care",
     brand: "Multiple Brands Available (Crompton / Havells / Bajaj)",
     images: [
-      "https://images.unsplash.com/photo-1545173168-9f1947eebb7f?auto=format&fit=crop&w=800&q=80",
+      "/images/products/crompton-havells-dry-iron-corporate-set.png",
     ],
     shortDescription:
       "1000W non-stick PTFE soleplate dry iron with 360° swivel cord and overheat safety cutoff, ideal for wide corporate distribution.",
@@ -1027,7 +1027,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Polo T-Shirts",
     brand: "Multiple Brands Available (Jack & Jones / USPA / Custom)",
     images: [
-      "https://images.unsplash.com/photo-1586363104862-3a5e2ab60d99?auto=format&fit=crop&w=800&q=80",
+      "/images/products/bio-washed-cotton-polo-tshirt-220gsm.png",
     ],
     shortDescription:
       "Combed ring-spun 220 GSM bio-washed pique cotton polo with breathable collar, ideal for employee onboarding kits and events.",
@@ -1057,7 +1057,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Round-Neck Tees",
     brand: "Multiple Brands Available",
     images: [
-      "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=800&q=80",
+      "/images/products/classic-corporate-crew-neck-tshirt-180gsm.png",
     ],
     shortDescription:
       "Soft 180 GSM bio-washed single-jersey cotton tee built for hackathons, offsites, townhalls, and onboarding welcome kits.",
@@ -1086,7 +1086,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Hoodies & Jackets",
     brand: "Multiple Brands Available (Puma / Adidas / Custom)",
     images: [
-      "https://images.unsplash.com/photo-1556821840-3a63f95609a7?auto=format&fit=crop&w=800&q=80",
+      "/images/products/fleece-corporate-zip-hoodie-320gsm.png",
     ],
     shortDescription:
       "Heavyweight 320 GSM brushed fleece zip hoodie with metal zipper and double-lined hood for winter & onboarding gifting.",
@@ -1116,7 +1116,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Insulated Bottles",
     brand: "Multiple Brands Available (Milton / Cello / Borosil / Custom)",
     images: [
-      "https://images.unsplash.com/photo-1602143407151-7111542de6e8?auto=format&fit=crop&w=800&q=80",
+      "/images/products/vacuum-insulated-ss-sipper-bottle-500ml.png",
     ],
     shortDescription:
       "Double-wall 304 food-grade stainless steel flask keeping beverages hot for 12h and cold for 24h.",
@@ -1146,7 +1146,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Smart Flasks",
     brand: "Multiple Brands Available",
     images: [
-      "https://images.unsplash.com/photo-1523362628745-0c100150b504?auto=format&fit=crop&w=800&q=80",
+      "/images/products/led-temperature-display-smart-flask-500ml.png",
     ],
     shortDescription:
       "Touch-cap LED temperature readout stainless steel bottle with tea infuser strainer and individual gift box.",
@@ -1176,7 +1176,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Tumblers & Mugs",
     brand: "Multiple Brands Available (Borosil / Cello / Custom)",
     images: [
-      "https://images.unsplash.com/photo-1514228742587-6b1558fcca3d?auto=format&fit=crop&w=800&q=80",
+      "/images/products/double-wall-insulated-coffee-tumbler-350ml.png",
     ],
     shortDescription:
       "Powder-coated travel coffee tumbler with spill-resistant sipper lid — desk-friendly and commute-ready.",
@@ -1205,7 +1205,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Notebooks & Diaries",
     brand: "Multiple Brands Available (Victor / Custom)",
     images: [
-      "https://images.unsplash.com/photo-1531346878377-a5be20888e57?auto=format&fit=crop&w=800&q=80",
+      "/images/products/hardbound-pu-leatherette-a5-notebook.png",
     ],
     shortDescription:
       "80 GSM cream ivory ruled pages with elastic band, ribbon bookmark, and pen loop in executive PU cover.",
@@ -1235,7 +1235,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Gift Sets",
     brand: "Multiple Brands Available",
     images: [
-      "https://images.unsplash.com/photo-1517842645767-c639042777db?auto=format&fit=crop&w=800&q=80",
+      "/images/products/magnetic-executive-diary-metal-pen-combo.png",
     ],
     shortDescription:
       "Two-piece presentation box containing an A5 PU leatherette diary and matching anodized metal rollerball pen.",
@@ -1265,7 +1265,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Laptop Backpacks",
     brand: "Multiple Brands Available (Wildcraft / American Tourister / OEM)",
     images: [
-      "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=800&q=80",
+      "/images/products/padded-15-6-corporate-laptop-backpack.png",
     ],
     shortDescription:
       "Water-resistant 1680D ballistic fabric backpack with dedicated 15.6-inch laptop sleeve, trolley strap, and USB port.",
@@ -1295,7 +1295,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Power Banks",
     brand: "Multiple Brands Available (Ambrane / Portronics / Boat / Custom)",
     images: [
-      "https://images.unsplash.com/photo-1609091839311-d5365f9ff1c5?auto=format&fit=crop&w=800&q=80",
+      "/images/products/10000mah-fast-charge-slim-power-bank.png",
     ],
     shortDescription:
       "BIS-certified 10,000 mAh Li-Polymer power bank with 22.5W Type-C PD + dual USB output and metallic body.",
@@ -1325,7 +1325,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Audio",
     brand: "Multiple Brands Available (Boat / JBL / Portronics)",
     images: [
-      "https://images.unsplash.com/photo-1608043152269-423dbba4e7e1?auto=format&fit=crop&w=800&q=80",
+      "/images/products/compact-portable-bluetooth-speaker-5w.png",
     ],
     shortDescription:
       "IPX5 splash-resistant 5W wireless speaker with 8-hour battery, fabric mesh grill, and crisp bass output.",
@@ -1355,7 +1355,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Trophies & Plaques",
     brand: "Custom Crafted",
     images: [
-      "https://images.unsplash.com/photo-1567427017947-545c5f8d16ad?auto=format&fit=crop&w=800&q=80",
+      "/images/products/faceted-optical-crystal-trophy-wooden-base.png",
     ],
     shortDescription:
       "8-inch high-clarity K9 crystal award mounted on solid walnut base with individual recipient name engraving.",
@@ -1384,7 +1384,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Conference Kits",
     brand: "Custom Branded",
     images: [
-      "https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=800&q=80",
+      "/images/products/satin-lanyard-metal-hook-badge-holder.png",
     ],
     shortDescription:
       "Full-color sublimation 20 mm satin lanyard with safety breakaway clasp and frosted ID badge holder for conferences & campuses.",
@@ -1413,7 +1413,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Custom Kit Boxes",
     brand: "Custom Branded Packaging",
     images: [
-      "https://images.unsplash.com/photo-1549465220-1a8b9238cd48?auto=format&fit=crop&w=800&q=80",
+      "/images/products/rigid-magnetic-corporate-gift-box-foam-insert.png",
     ],
     shortDescription:
       "1200 GSM rigid kappa board magnetic-flap gift box with precision die-cut EVA foam insert tailored to your kit items.",

@@ -113,6 +113,7 @@ app.get("/", (req, res) => {
 app.use("/api/auth", authRoute);
 
 app.use("/api/enquiry", enquiryRoute);
+app.use("/api/enquiries", enquiryRoute);
 
 app.use("/api", giftKitRoutes);
 

@@ -2,6 +2,11 @@ import Product from "../models/product.model.js";
 import KitEnquiry from "../models/KitEnquiry.model.js";
 import cloudinary from "../config/cloudinary.js";
 import fs from "fs";
+import mongoose from "mongoose";
+import {
+  getIndicativeUnitPrice,
+  getCustomizationCost,
+} from "../utils/pricing.js";
 
 /* =======================
    CONSTANTS - UPDATED TO MATCH FRONTEND
@@ -30,15 +35,25 @@ export const createProduct = async (req, res) => {
     const {
       name,
       description,
+      shortDescription,
       category,
+      subCategory,
+      brand,
       unitPrice,
       brandingPrice,
       minOrderQty,
+      moq,
       customBrandingMOQ,
       brandingSupported,
       budgetTags,
-      spec,           // ✅ NEW - OPTIONAL
-      useCases,       // ✅ NEW - OPTIONAL
+      occasionTags,
+      dispatchSla,
+      pricingTiers,
+      customizationMethods,
+      hsnCode,
+      gstRate,
+      spec,
+      useCases,
     } = req.body;
 
     if (!ALLOWED_CATEGORIES.includes(category)) {
@@ -68,19 +83,35 @@ export const createProduct = async (req, res) => {
 
     fs.unlinkSync(req.file.path);
 
+    const parseJsonField = (val, fallback) => {
+      if (val === undefined || val === null || val === "") return fallback;
+      if (typeof val !== "string") return val;
+      return JSON.parse(val);
+    };
+
     const product = await Product.create({
       name: name.trim(),
-      description,
+      description: description || shortDescription || "",
+      shortDescription: shortDescription || description || "",
       category,
-      unitPrice,
-      brandingPrice,
-      minOrderQty,
-      customBrandingMOQ,
-      brandingSupported,
-      budgetTags: budgetTags ? JSON.parse(budgetTags).map(Number) : [],
+      subCategory: subCategory || "",
+      brand: brand || "Multiple Brands Available",
+      unitPrice: unitPrice !== undefined && unitPrice !== "" ? Number(unitPrice) : 0,
+      brandingPrice: brandingPrice !== undefined && brandingPrice !== "" ? Number(brandingPrice) : 0,
+      moq: moq ? Number(moq) : minOrderQty ? Number(minOrderQty) : 25,
+      minOrderQty: minOrderQty ? Number(minOrderQty) : moq ? Number(moq) : 25,
+      customBrandingMOQ: customBrandingMOQ ? Number(customBrandingMOQ) : null,
+      brandingSupported: brandingSupported !== undefined ? brandingSupported : true,
+      budgetTags: parseJsonField(budgetTags, []).map(Number),
+      occasionTags: parseJsonField(occasionTags, []),
+      dispatchSla: dispatchSla || "3–5 days",
+      pricingTiers: parseJsonField(pricingTiers, []),
+      customizationMethods: parseJsonField(customizationMethods, []),
+      hsnCode: hsnCode || "",
+      gstRate: gstRate !== undefined && gstRate !== "" ? Number(gstRate) : 18,
       images: [result.secure_url],
-      spec: spec || null,                    // ✅ OPTIONAL
-      useCases: useCases ? JSON.parse(useCases) : [],  // ✅ OPTIONAL
+      spec: spec || null,
+      useCases: parseJsonField(useCases, []),
       isActive: true,
     });
 
@@ -106,13 +137,142 @@ export const getAllProducts = async (req, res) => {
   }
 };
 
-// ✅ Get Active Products Only (Frontend - for product page)
+// Helper to parse multi-value query params (?category=A&category=B or ?category=A,B)
+const parseMultiParam = (raw) => {
+  if (!raw) return [];
+  const arr = Array.isArray(raw) ? raw : [raw];
+  return arr
+    .flatMap((item) => String(item).split(","))
+    .map((item) => item.trim())
+    .filter(Boolean);
+};
+
+// Expand footer/alias occasion terms so both legacy links and new tags match
+const expandOccasionAliases = (occasions) => {
+  const aliasMap = {
+    festive: ["Festive", "Diwali", "New Year"],
+    diwali: ["Diwali", "Festive"],
+    "client gifting": ["Client Gift", "Client gifting"],
+    "client gift": ["Client Gift", "Client gifting"],
+  };
+
+  const expanded = new Set();
+  for (const occ of occasions) {
+    const mapped = aliasMap[occ.toLowerCase()];
+    if (mapped) {
+      mapped.forEach((m) => expanded.add(m));
+    } else {
+      expanded.add(occ);
+    }
+  }
+  return Array.from(expanded);
+};
+
+// ✅ Get Active Products Only (Frontend - supports search & B2B filters)
 export const getActiveProducts = async (req, res) => {
   try {
-    const products = await Product.find({ isActive: true }).sort({
-      createdAt: -1,
-    });
+    const { q, budget, minPrice, maxPrice, moq, sort } = req.query;
+    const categories = parseMultiParam(req.query.category);
+    const occasions = expandOccasionAliases([
+      ...parseMultiParam(req.query.occasion),
+      ...parseMultiParam(req.query.bestFor),
+    ]);
+
+    const filter = { isActive: true };
+
+    if (categories.length > 0) {
+      filter.category = { $in: categories };
+    }
+
+    if (occasions.length > 0) {
+      filter.$or = filter.$or || [];
+      filter.occasionTags = { $in: occasions };
+    }
+
+    // Standard MongoDB regex search across core product metadata
+    if (q && String(q).trim()) {
+      const escaped = String(q)
+        .trim()
+        .replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const regex = new RegExp(escaped, "i");
+      filter.$and = filter.$and || [];
+      filter.$and.push({
+        $or: [
+          { name: regex },
+          { shortDescription: regex },
+          { description: regex },
+          { category: regex },
+          { subCategory: regex },
+          { brand: regex },
+          { occasionTags: regex },
+        ],
+      });
+    }
+
+    // Budget range filter on denormalized minUnitPrice
+    const budgetBands = parseMultiParam(budget);
+    const priceConditions = [];
+
+    for (const band of budgetBands) {
+      if (band === "under-500") {
+        priceConditions.push({ minUnitPrice: { $lte: 499 } });
+      } else if (band === "500-1000") {
+        priceConditions.push({ minUnitPrice: { $gte: 500, $lte: 1000 } });
+      } else if (band === "1000-2500") {
+        priceConditions.push({ minUnitPrice: { $gte: 1001, $lte: 2500 } });
+      } else if (band === "2500-plus") {
+        priceConditions.push({ minUnitPrice: { $gte: 2501 } });
+      }
+    }
+
+    if (minPrice !== undefined || maxPrice !== undefined) {
+      const range = {};
+      if (minPrice !== undefined && minPrice !== "") range.$gte = Number(minPrice);
+      if (maxPrice !== undefined && maxPrice !== "") range.$lte = Number(maxPrice);
+      if (Object.keys(range).length > 0) {
+        priceConditions.push({ minUnitPrice: range });
+      }
+    }
+
+    if (priceConditions.length > 0) {
+      filter.$and = filter.$and || [];
+      filter.$and.push({ $or: priceConditions });
+    }
+
+    // MOQ filter (e.g. moq=25 returns products with minMoq <= 25)
+    if (moq !== undefined && moq !== "") {
+      const maxMoq = Number(moq);
+      if (Number.isFinite(maxMoq) && maxMoq > 0) {
+        filter.minMoq = { $lte: maxMoq };
+      }
+    }
+
+    let sortObj = { minUnitPrice: 1, createdAt: -1 };
+    if (sort === "price_desc") sortObj = { minUnitPrice: -1, createdAt: -1 };
+    else if (sort === "moq_asc") sortObj = { minMoq: 1, minUnitPrice: 1 };
+    else if (sort === "newest") sortObj = { createdAt: -1 };
+
+    const products = await Product.find(filter).sort(sortObj);
     res.json(products);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// ✅ Get Single Active Product by ID or Slug
+export const getProductByIdOrSlug = async (req, res) => {
+  try {
+    const { idOrSlug } = req.params;
+    const query = mongoose.Types.ObjectId.isValid(idOrSlug)
+      ? { _id: idOrSlug, isActive: true }
+      : { slug: idOrSlug, isActive: true };
+
+    const product = await Product.findOne(query);
+    if (!product) {
+      return res.status(404).json({ message: "Product not found" });
+    }
+
+    res.json(product);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
@@ -185,16 +345,34 @@ export const uploadBrandLogo = async (req, res) => {
 // ✅ Update Product - COMPLETE VERSION WITH IMAGE HANDLING
 export const updateProduct = async (req, res) => {
   try {
+    const product = await Product.findById(req.params.id);
+    if (!product) {
+      if (req.file?.path && fs.existsSync(req.file.path)) {
+        fs.unlinkSync(req.file.path);
+      }
+      return res.status(404).json({ message: "Product not found" });
+    }
+
     const {
       name,
       description,
+      shortDescription,
       category,
+      subCategory,
+      brand,
       unitPrice,
       brandingPrice,
       minOrderQty,
+      moq,
       customBrandingMOQ,
       brandingSupported,
       budgetTags,
+      occasionTags,
+      dispatchSla,
+      pricingTiers,
+      customizationMethods,
+      hsnCode,
+      gstRate,
       spec,
       useCases,
     } = req.body;
@@ -206,24 +384,38 @@ export const updateProduct = async (req, res) => {
       });
     }
 
-    // Build update object
-    const updateData = {};
+    const parseJsonField = (val) =>
+      typeof val === "string" ? JSON.parse(val) : val;
 
-    if (name) updateData.name = name.trim();
-    if (description) updateData.description = description;
-    if (category) updateData.category = category;
-    if (unitPrice) updateData.unitPrice = unitPrice;
-    if (brandingPrice !== undefined) updateData.brandingPrice = brandingPrice;
-    if (minOrderQty) updateData.minOrderQty = minOrderQty;
-    if (customBrandingMOQ !== undefined) updateData.customBrandingMOQ = customBrandingMOQ;
-    if (brandingSupported !== undefined) updateData.brandingSupported = brandingSupported;
-    if (spec !== undefined) updateData.spec = spec;
-    if (useCases) updateData.useCases = JSON.parse(useCases);
+    if (name) product.name = name.trim();
+    if (description !== undefined) product.description = description;
+    if (shortDescription !== undefined) product.shortDescription = shortDescription;
+    if (category) product.category = category;
+    if (subCategory !== undefined) product.subCategory = subCategory;
+    if (brand !== undefined) product.brand = brand;
+    if (unitPrice !== undefined && unitPrice !== "") product.unitPrice = Number(unitPrice);
+    if (brandingPrice !== undefined && brandingPrice !== "") product.brandingPrice = Number(brandingPrice);
+    if (moq !== undefined && moq !== "") product.moq = Number(moq);
+    if (minOrderQty !== undefined && minOrderQty !== "") product.minOrderQty = Number(minOrderQty);
+    if (customBrandingMOQ !== undefined) {
+      product.customBrandingMOQ = customBrandingMOQ ? Number(customBrandingMOQ) : null;
+    }
+    if (brandingSupported !== undefined) product.brandingSupported = brandingSupported;
+    if (dispatchSla !== undefined) product.dispatchSla = dispatchSla;
+    if (hsnCode !== undefined) product.hsnCode = hsnCode;
+    if (gstRate !== undefined && gstRate !== "") product.gstRate = Number(gstRate);
+    if (spec !== undefined) product.spec = spec;
+    if (useCases) product.useCases = parseJsonField(useCases);
+    if (occasionTags) product.occasionTags = parseJsonField(occasionTags);
+    if (pricingTiers) product.pricingTiers = parseJsonField(pricingTiers);
+    if (customizationMethods) {
+      product.customizationMethods = parseJsonField(customizationMethods);
+    }
 
     // ✅ Parse budgetTags properly
     if (budgetTags) {
       try {
-        updateData.budgetTags = JSON.parse(budgetTags).map(Number);
+        product.budgetTags = parseJsonField(budgetTags).map(Number);
       } catch (e) {
         return res.status(400).json({ message: "Invalid budgetTags format" });
       }
@@ -235,11 +427,9 @@ export const updateProduct = async (req, res) => {
         const result = await cloudinary.uploader.upload(req.file.path, {
           folder: "products",
         });
-        updateData.images = [result.secure_url];
-        // Delete temp file
+        product.images = [result.secure_url];
         fs.unlinkSync(req.file.path);
       } catch (uploadError) {
-        // Clean up temp file on error
         if (req.file.path && fs.existsSync(req.file.path)) {
           fs.unlinkSync(req.file.path);
         }
@@ -247,16 +437,8 @@ export const updateProduct = async (req, res) => {
       }
     }
 
-    // ✅ Update product in database
-    const product = await Product.findByIdAndUpdate(
-      req.params.id,
-      updateData,
-      { new: true, runValidators: true }
-    );
-
-    if (!product) {
-      return res.status(404).json({ message: "Product not found" });
-    }
+    // Save triggers pre('save') to recompute minUnitPrice & minMoq
+    await product.save();
 
     res.json({
       success: true,
@@ -264,7 +446,6 @@ export const updateProduct = async (req, res) => {
       product,
     });
   } catch (error) {
-    // Clean up temp file if exists
     if (req.file && req.file.path && fs.existsSync(req.file.path)) {
       fs.unlinkSync(req.file.path);
     }
@@ -459,11 +640,11 @@ export const calculateKitPrice = async (req, res) => {
         });
       }
 
-      let itemPrice = product.unitPrice;
+      let itemPrice = getIndicativeUnitPrice(product, quantity);
 
-      if (item.brandingType === "logo" && product.brandingSupported) {
-        itemPrice += product.brandingPrice || 0;
-      }
+      const methodToUse =
+        item.brandingMethod || (item.brandingType === "logo" ? "logo" : "");
+      itemPrice += getCustomizationCost(product, methodToUse);
 
       perKitPrice += itemPrice;
 

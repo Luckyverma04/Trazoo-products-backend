@@ -1,29 +1,93 @@
 import Enquiry from "../models/enquiry.model.js";
+import Product from "../models/product.model.js";
 import sendEmail, { ADMIN_EMAIL } from "../utils/sendEmail.js";
+import {
+  getIndicativeUnitPrice,
+  getCustomizationCost,
+  INDICATIVE_PRICING_DISCLAIMER,
+} from "../utils/pricing.js";
 import csv from "csv-parser";
 import fs from "fs";
 
 // ================= EMAIL =================
-const sendUserEmail = async (email, name) => {
+const sendUserEmail = async (email, name, enquiry) => {
+  const packageSummaryHtml =
+    enquiry?.items?.length > 0
+      ? `
+        <p><strong>Package Summary (${enquiry.kitQuantity || enquiry.quantity || 0} kits):</strong></p>
+        <ul>
+          ${enquiry.items
+            .map(
+              (item) =>
+                `<li>${item.productName}${item.brandingMethod && item.brandingMethod !== "None" ? ` (${item.brandingMethod})` : ""} — Est. ₹${item.lineUnitTotal}/unit</li>`
+            )
+            .join("")}
+        </ul>
+        <p><strong>Indicative Estimate:</strong> ₹${Number(enquiry.estimatedPerKit || 0).toLocaleString("en-IN")}/kit · Total Est. ₹${Number(enquiry.estimatedTotal || 0).toLocaleString("en-IN")} + GST</p>
+        <p style="font-size:12px;color:#666;"><em>${INDICATIVE_PRICING_DISCLAIMER}</em></p>
+      `
+      : "";
+
   await sendEmail({
     to: email,
-    subject: "Your Enquiry Has Been Received",
-    html: `<p>Hello ${name}, we received your enquiry.</p>`,
+    subject: "Your Corporate Gifting Enquiry Has Been Received — Trazoo Global",
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 640px;">
+        <h2 style="color:#DF4607;">Thank you, ${name}!</h2>
+        <p>We have received your corporate gifting requirement. Our sourcing & branding team will reach out within 1 working day.</p>
+        ${packageSummaryHtml}
+        ${enquiry?.customBrandRequest ? `<p><strong>Custom Brand / Sourcing Request:</strong> ${enquiry.customBrandRequest}</p>` : ""}
+        <p style="color:#777;">Team Trazoo Global</p>
+      </div>
+    `,
   });
 };
 // ================= ADMIN ENQUIRY EMAIL =================
 const sendAdminEnquiryEmail = async (enquiry) => {
   const adminUrl = `https://trazooglobal.com/admin/lead/${enquiry._id}`;
 
+  const packageRows =
+    enquiry.items && enquiry.items.length > 0
+      ? `
+        <h3>Selected Gift Package (${enquiry.kitQuantity || enquiry.quantity || "—"} kits)</h3>
+        <table style="border-collapse:collapse;width:100%;margin-bottom:12px;">
+          <thead>
+            <tr style="background:#f5f5f5;">
+              <th style="padding:8px;border:1px solid #ddd;text-align:left;">Product</th>
+              <th style="padding:8px;border:1px solid #ddd;text-align:left;">Branding</th>
+              <th style="padding:8px;border:1px solid #ddd;text-align:right;">Base Est.</th>
+              <th style="padding:8px;border:1px solid #ddd;text-align:right;">Branding Est.</th>
+              <th style="padding:8px;border:1px solid #ddd;text-align:right;">Line Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${enquiry.items
+              .map(
+                (item) => `
+                <tr>
+                  <td style="padding:8px;border:1px solid #ddd;">${item.productName}</td>
+                  <td style="padding:8px;border:1px solid #ddd;">${item.brandingMethod || "None"}</td>
+                  <td style="padding:8px;border:1px solid #ddd;text-align:right;">₹${item.indicativeUnitPrice}</td>
+                  <td style="padding:8px;border:1px solid #ddd;text-align:right;">₹${item.indicativeBrandingCost}</td>
+                  <td style="padding:8px;border:1px solid #ddd;text-align:right;"><strong>₹${item.lineUnitTotal}</strong></td>
+                </tr>`
+              )
+              .join("")}
+          </tbody>
+        </table>
+        <p><strong>Server-Calculated Indicative Estimate:</strong> ₹${Number(enquiry.estimatedPerKit || 0).toLocaleString("en-IN")}/kit · Total ₹${Number(enquiry.estimatedTotal || 0).toLocaleString("en-IN")} + GST</p>
+      `
+      : "";
+
   await sendEmail({
     to: ADMIN_EMAIL,
     replyTo: enquiry.email || undefined,
-    subject: `🚨 New Enquiry - ${enquiry.fullName}`,
+    subject: `🚨 New ${enquiry.enquiryType === "CUSTOM_SOURCING" ? "Custom Sourcing" : enquiry.enquiryType === "GIFT_PACKAGE" ? "Gift Package" : "Website"} Enquiry - ${enquiry.fullName}`,
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 700px; margin: auto;">
 
         <h2 style="color:#DF4607;">
-          🚨 New Trazoo Enquiry
+          🚨 New Trazoo Enquiry (${enquiry.enquiryType || "GENERAL"})
         </h2>
 
         <p>
@@ -51,7 +115,7 @@ const sendAdminEnquiryEmail = async (enquiry) => {
         </p>
 
         <p>
-          <strong>Location:</strong> ${enquiry.location || "Not provided"}
+          <strong>Delivery City / Location:</strong> ${enquiry.deliveryCity || enquiry.location || "Not provided"}
         </p>
 
         <h3>Requirement</h3>
@@ -60,19 +124,26 @@ const sendAdminEnquiryEmail = async (enquiry) => {
           ${enquiry.requirement || enquiry.lookingFor || "Not provided"}
         </p>
 
+        ${enquiry.occasion ? `<p><strong>Occasion:</strong> ${enquiry.occasion}</p>` : ""}
+
         <p>
           <strong>Quantity:</strong>
-          ${enquiry.quantity || "Not provided"}
+          ${enquiry.kitQuantity || enquiry.quantity || "Not provided"}
         </p>
 
         <p>
           <strong>Required By:</strong>
           ${
-            enquiry.requiredBy
-              ? new Date(enquiry.requiredBy).toLocaleDateString("en-IN")
+            enquiry.neededByDate || enquiry.requiredBy
+              ? new Date(enquiry.neededByDate || enquiry.requiredBy).toLocaleDateString("en-IN")
               : "Not provided"
           }
         </p>
+
+        ${enquiry.customBrandRequest ? `<p><strong>Custom Brand / Sourcing Request:</strong> ${enquiry.customBrandRequest}</p>` : ""}
+        ${enquiry.notes ? `<p><strong>Notes:</strong> ${enquiry.notes}</p>` : ""}
+
+        ${packageRows}
 
         <br />
 
@@ -105,10 +176,172 @@ const sendAdminEnquiryEmail = async (enquiry) => {
 // ================= WEBSITE ENQUIRY =================
 export const createEnquiry = async (req, res) => {
   try {
+    const body = req.body || {};
+    const resolvedName = String(body.fullName || body.name || "").trim();
+    const resolvedPhone = String(body.phone || "").trim();
+
+    if (!resolvedName || !resolvedPhone) {
+      return res.status(400).json({
+        success: false,
+        message: "Name and phone number are required",
+      });
+    }
+
+    const rawItems = Array.isArray(body.items) ? body.items : [];
+    const rawQty = body.kitQuantity ?? body.quantity ?? null;
+    const parsedQty =
+      rawQty !== null && rawQty !== "" && Number.isFinite(Number(rawQty))
+        ? Math.max(1, Math.round(Number(rawQty)))
+        : null;
+
+    if (rawItems.length > 0 && (!parsedQty || parsedQty < 1)) {
+      return res.status(400).json({
+        success: false,
+        message: "Valid kitQuantity is required when submitting package items",
+      });
+    }
+
+    // Recompute indicative pricing server-side from MongoDB (never trust client prices)
+    const computedItems = [];
+    let estimatedPerKit = null;
+    let estimatedTotal = null;
+
+    if (rawItems.length > 0) {
+      const productIds = rawItems
+        .map((item) => item.productId)
+        .filter(Boolean);
+
+      const dbProducts = await Product.find({
+        _id: { $in: productIds },
+        isActive: true,
+      });
+
+      const productMap = new Map(
+        dbProducts.map((p) => [String(p._id), p])
+      );
+
+      let perKitSum = 0;
+
+      for (const rawItem of rawItems) {
+        const product = productMap.get(String(rawItem.productId));
+        if (!product) {
+          return res.status(400).json({
+            success: false,
+            message: `Selected product not found or inactive: ${rawItem.productName || rawItem.productId}`,
+          });
+        }
+
+        const brandingMethod = String(rawItem.brandingMethod || "None").trim();
+        const indicativeUnitPrice = getIndicativeUnitPrice(product, parsedQty);
+        const indicativeBrandingCost = getCustomizationCost(product, brandingMethod);
+        const lineUnitTotal = indicativeUnitPrice + indicativeBrandingCost;
+
+        perKitSum += lineUnitTotal;
+
+        computedItems.push({
+          productId: product._id,
+          productName: product.name,
+          category: product.category,
+          brandingMethod,
+          indicativeUnitPrice,
+          indicativeBrandingCost,
+          lineUnitTotal,
+        });
+      }
+
+      estimatedPerKit = perKitSum;
+      estimatedTotal = perKitSum * parsedQty;
+    }
+
+    const enquiryType =
+      body.enquiryType === "CUSTOM_SOURCING" ||
+      (body.customBrandRequest && rawItems.length === 0)
+        ? "CUSTOM_SOURCING"
+        : rawItems.length > 0
+        ? "GIFT_PACKAGE"
+        : "GENERAL";
+
+    const resolvedCity = String(body.deliveryCity || body.location || "").trim();
+    const resolvedNeededBy = body.neededByDate || body.requiredBy || null;
+    const resolvedNotes = String(body.notes || "").trim();
+    const resolvedCustomBrand = String(body.customBrandRequest || "").trim();
+    const resolvedOccasion = String(body.occasion || "").trim();
+
+    let summaryLookingFor = String(body.lookingFor || "").trim();
+    if (!summaryLookingFor) {
+      if (enquiryType === "CUSTOM_SOURCING" && rawItems.length === 0) {
+        summaryLookingFor = "Custom Brand / Sourcing Request";
+      } else if (computedItems.length > 0) {
+        summaryLookingFor = `Gift Package (${computedItems.length} items × ${parsedQty} kits)`;
+      }
+    }
+
+    let summaryRequirement = String(body.requirement || "").trim();
+    if (!summaryRequirement) {
+      const parts = [];
+      if (resolvedOccasion) parts.push(`Occasion: ${resolvedOccasion}`);
+      if (computedItems.length > 0) {
+        parts.push(
+          `Items: ${computedItems
+            .map((i) => `${i.productName} [${i.brandingMethod}]`)
+            .join(", ")}`
+        );
+        parts.push(
+          `Est. ₹${estimatedPerKit?.toLocaleString("en-IN")}/kit (Total ₹${estimatedTotal?.toLocaleString("en-IN")} + GST)`
+        );
+      }
+      if (resolvedCustomBrand) parts.push(`Custom Brand/Item: ${resolvedCustomBrand}`);
+      if (resolvedNotes) parts.push(`Notes: ${resolvedNotes}`);
+      summaryRequirement = parts.join(" | ");
+    }
+
+    const utm = body.utm && typeof body.utm === "object" ? {
+      source: String(body.utm.source || "").trim(),
+      medium: String(body.utm.medium || "").trim(),
+      campaign: String(body.utm.campaign || "").trim(),
+      term: String(body.utm.term || "").trim(),
+      content: String(body.utm.content || "").trim(),
+    } : {};
+
     const enquiry = await Enquiry.create({
-      ...req.body,
+      fullName: resolvedName,
+      email: String(body.email || "").trim().toLowerCase(),
+      phone: resolvedPhone,
+      company: String(body.company || "").trim(),
+      location: resolvedCity,
+      deliveryCity: resolvedCity,
+      enquiryType,
+      lookingFor: summaryLookingFor,
+      requirement: summaryRequirement,
+      quantity: parsedQty,
+      kitQuantity: parsedQty,
+      occasion: resolvedOccasion,
+      customBrandRequest: resolvedCustomBrand,
+      neededByDate: resolvedNeededBy || null,
+      requiredBy: resolvedNeededBy || null,
+      notes: resolvedNotes,
+      overallBudget:
+        body.overallBudget ||
+        (estimatedTotal ? `Est. ₹${estimatedTotal.toLocaleString("en-IN")} + GST` : ""),
+      deliveryRequirement: String(body.deliveryRequirement || "").trim(),
+      items: computedItems,
+      estimatedPerKit,
+      estimatedTotal,
+      pricingDisclaimer: computedItems.length > 0 ? INDICATIVE_PRICING_DISCLAIMER : "",
+      utm,
       leadSource: "WEBSITE",
       status: "PENDING",
+      history: [
+        {
+          action: "ENQUIRY_CREATED",
+          comment:
+            enquiryType === "GIFT_PACKAGE"
+              ? `Submitted Gift Package (${computedItems.length} items, ${parsedQty} kits)`
+              : enquiryType === "CUSTOM_SOURCING"
+              ? "Submitted Custom Brand / Sourcing request"
+              : "Submitted via website",
+        },
+      ],
     });
 
     // Response immediately
@@ -116,11 +349,22 @@ export const createEnquiry = async (req, res) => {
       success: true,
       message: "Enquiry submitted successfully",
       enquiryId: enquiry._id,
+      enquiryType,
+      estimate:
+        computedItems.length > 0
+          ? {
+              kitQuantity: parsedQty,
+              estimatedPerKit,
+              estimatedTotal,
+              items: computedItems,
+              disclaimer: INDICATIVE_PRICING_DISCLAIMER,
+            }
+          : null,
     });
 
     // Customer confirmation email
     if (enquiry.email) {
-      sendUserEmail(enquiry.email, enquiry.fullName)
+      sendUserEmail(enquiry.email, enquiry.fullName, enquiry)
         .catch((err) =>
           console.error("Customer email failed:", err.message)
         );

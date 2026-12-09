@@ -15,7 +15,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Coffee Makers",
     brand: "Agaro",
     images: [
-      "/images/products/agaro-royal-drip-coffee-maker-750w.png",
+      "/images/products/drip-coffee-maker.png",
     ],
     shortDescription:
       "750W 5-cup drip coffee maker with reusable mesh filter, borosilicate carafe, and anti-drip warming plate for executive & festive gifting.",
@@ -45,7 +45,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Kitchen Appliances",
     brand: "Wonderchef",
     images: [
-      "/images/products/wonderchef-air-fryer.png",
+      "/images/products/digital-air-fryer.png",
     ],
     shortDescription:
       "Compact oil-free rapid air circulation fryer with temperature control and non-stick crisper basket — high-perceived-value festive & milestone gift.",
@@ -74,7 +74,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Luggage",
     brand: "American Tourister",
     images: [
-      "/images/products/american-tourister-alvin-rt-trolley-luggage.png",
+      "/images/products/cabin-trolley-luggage.png",
     ],
     shortDescription:
       "Branded 360° 4-wheel cabin trolley with number lock and telescopic handle — ideal for milestone awards, dealer schemes, and VIP client gifting.",
@@ -190,7 +190,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Electric Kettles",
     brand: "Pigeon",
     images: [
-      "/images/products/pigeon-electric-kettle.png",
+      "/images/products/electric-kettle.png",
     ],
     shortDescription:
       "Stainless steel rapid-boil electric kettle with auto shut-off and 360° swivel base, trusted for large-scale Diwali & institutional batches.",
@@ -248,7 +248,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Chargers & Hubs",
     brand: "Zebronics",
     images: [
-      "/images/products/zebronics-wireless-charger.png",
+      "/images/products/wireless-charging-pad.png",
     ],
     shortDescription:
       "Sleek Zebronics Qi fast wireless charging pad with over-voltage protection and Type-C input for modern hybrid work desks.",
@@ -277,7 +277,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Kitchen Appliances",
     brand: "Butterfly",
     images: [
-      "/images/products/butterfly-turbo-pro-induction-cooktop.png",
+      "/images/products/induction-cooktop.png",
     ],
     shortDescription:
       "High-efficiency micro-crystal glass induction cooktop with preset Indian cooking modes — proven favourite for Diwali & channel incentives.",
@@ -306,7 +306,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Dry Fruit Packs",
     brand: "Trazoo Curated",
     images: [
-      "/images/products/mixed-dry-fruits-gift-pack-300g-classic.png",
+      "/images/products/4-jar-dry-fruit-box.png",
     ],
     shortDescription:
       "300g classic festive pack of California almonds, W240 cashews, pistachios, and golden raisins with custom company branding sleeve.",
@@ -336,7 +336,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Dry Fruit Packs",
     brand: "Trazoo Curated",
     images: [
-      "/images/products/mixed-dry-fruits-gift-box-200g-premium-jar.png",
+      "/images/products/4-jar-dry-fruit-box.png",
     ],
     shortDescription:
       "200g airtight premium glass-jar assortment of roasted & salted dry fruits inside a custom-branded festive rigid box.",
@@ -366,7 +366,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Dry Fruit Packs",
     brand: "Trazoo Curated",
     images: [
-      "/images/products/mixed-dry-fruits-luxury-gift-hamper-300g.png",
+      "/images/products/6-jar-royal-dry-fruit-box.png",
     ],
     shortDescription:
       "300g luxury rigid-box dry fruit hamper with premium roasted almonds, cashews, pistachios, and gold-foiled corporate message card.",
@@ -429,7 +429,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Dry Fruit Gift Boxes",
     brand: "Trazoo Curated",
     images: [
-      "/images/products/4-jar-classic-dry-fruit-gift-box-400g.png",
+      "/images/products/4-jar-dry-fruit-box.png",
     ],
     shortDescription:
       "Almonds, cashews, raisins, and pistachios packed in 4 airtight PET/glass jars inside a custom-branded rigid festive box.",
@@ -459,7 +459,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Dry Fruit Gift Boxes",
     brand: "Trazoo Curated",
     images: [
-      "/images/products/6-jar-royal-dry-fruit-gift-box-600g.png",
+      "/images/products/6-jar-royal-dry-fruit-box.png",
     ],
     shortDescription:
       "Almonds, cashews, pistachios, walnuts, raisins & anjeer in 6 sealed jars presented inside a gold-foiled corporate box.",
@@ -489,7 +489,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Dry Fruit Gift Boxes",
     brand: "Trazoo Curated",
     images: [
-      "/images/products/diamond-shaped-luxury-dry-fruit-box-450g.png",
+      "/images/products/diamond-dry-fruit-box.png",
     ],
     shortDescription:
       "Signature festive metallic hardboard diamond-cut box featuring 4 premium dry fruit sections & custom logo sleeve.",
@@ -519,7 +519,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Dry Fruit Gift Boxes",
     brand: "Trazoo Curated",
     images: [
-      "/images/products/diamond-shaped-grand-dry-fruit-box-650g.png",
+      "/images/products/diamond-dry-fruit-box.png",
     ],
     shortDescription:
       "Premium 6-section diamond festive box packed with assorted roasted & classic dry fruits for leadership and VIP clients.",
@@ -549,7 +549,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Dry Fruit Gift Boxes",
     brand: "Trazoo Curated",
     images: [
-      "/images/products/wooden-velvet-carved-dry-fruit-box-400g.png",
+      "/images/products/4-jar-dry-fruit-box.png",
     ],
     shortDescription:
       "Reusable handcrafted wooden & velvet-lined 4-partition keepsake box filled with 400g curated festive dry fruits.",
@@ -579,7 +579,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Festive Hampers",
     brand: "Trazoo Curated",
     images: [
-      "/images/products/festive-dry-fruit-chocolate-signature-hamper.png",
+      "/images/products/6-jar-royal-dry-fruit-box.png",
     ],
     shortDescription:
       "4 dry fruit jars paired with artisan chocolate bars & personalized corporate greeting card in a rigid magnetic gift box.",
@@ -613,7 +613,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Dining & Tableware",
     brand: "Multiple Brands Available (La Opala / Borosil / Cello)",
     images: [
-      "/images/products/18-piece-opalware-dinner-plate-set.png",
+      "/images/products/opalware-dinner-plate-set.png",
     ],
     shortDescription:
       "Toughened chip-resistant 18-piece opalware set with full plates, quarter plates & veg bowls in a corporate gift box.",
@@ -642,7 +642,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Glassware",
     brand: "Multiple Brands Available (Borosil / Ocean)",
     images: [
-      "/images/products/6-piece-premium-crystal-glass-tumbler-set.png",
+      "/images/products/crystal-glass-set.png",
     ],
     shortDescription:
       "Boxed 6-piece clarity crystal water/juice glass tumbler set — classic, budget-friendly festive & employee gift.",
@@ -671,7 +671,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Dining & Tableware",
     brand: "Fine Bone China / Ceramic",
     images: [
-      "/images/products/6-piece-cup-saucer-tea-gift-set.png",
+      "/images/products/opalware-dinner-plate-set.png",
     ],
     shortDescription:
       "6-piece fine ceramic / bone china cup and saucer set with subtle gold rim in a satin-lined presentation box.",
@@ -701,7 +701,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Cutlery & Tableware",
     brand: "Multiple Brands Available",
     images: [
-      "/images/products/24-piece-stainless-steel-cutlery-velvet-box.png",
+      "/images/products/velvet-cutlery-spoon-set.png",
     ],
     shortDescription:
       "24-piece mirror-finish stainless steel cutlery set (dinner spoons, forks, tea spoons, knives) in silver or gold finish inside a velvet box.",
@@ -731,7 +731,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Kitchen & Dining",
     brand: "Multiple Brands Available (Milton / Cello)",
     images: [
-      "/images/products/3-piece-insulated-hot-pot-casserole-set.png",
+      "/images/products/insulated-casserole-set.png",
     ],
     shortDescription:
       "PU-insulated stainless-steel inner 3-piece hot-pot casserole set (500 ml, 1000 ml, 1500 ml) keeping meals warm for hours.",
@@ -760,7 +760,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Glassware",
     brand: "Multiple Brands Available (Borosil / Yera)",
     images: [
-      "/images/products/6-piece-glass-pudding-serving-bowl-set.png",
+      "/images/products/crystal-glass-set.png",
     ],
     shortDescription:
       "6-piece tempered clear glass dessert & serving bowl set with matching spoons in a festive corporate gift pack.",
@@ -789,7 +789,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Cookware",
     brand: "Multiple Brands Available (Prestige / Wonderchef)",
     images: [
-      "/images/products/3-piece-non-stick-cookware-gift-set.png",
+      "/images/products/insulated-casserole-set.png",
     ],
     shortDescription:
       "PFOA-free 3-piece granite/non-stick cookware gift set containing Dosa Tawa, Fry Pan & Kadhai with tempered glass lid.",
@@ -906,7 +906,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Wellness Drinkware",
     brand: "Trazoo Curated",
     images: [
-      "/images/products/pure-copper-bottle-2-glass-gift-set.png",
+      "/images/products/copper-bottle-glass-set.png",
     ],
     shortDescription:
       "1L hammered pure food-grade copper bottle with two matching tumblers inside a velvet-lined rigid corporate gift box.",
@@ -1235,7 +1235,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Gift Sets",
     brand: "Multiple Brands Available",
     images: [
-      "/images/products/magnetic-executive-diary-metal-pen-combo.png",
+      "/images/products/corporate-welcome-kit.png",
     ],
     shortDescription:
       "Two-piece presentation box containing an A5 PU leatherette diary and matching anodized metal rollerball pen.",
@@ -1413,7 +1413,7 @@ const SAMPLE_PRODUCTS = [
     subCategory: "Custom Kit Boxes",
     brand: "Custom Branded Packaging",
     images: [
-      "/images/products/rigid-magnetic-corporate-gift-box-foam-insert.png",
+      "/images/products/corporate-welcome-kit.png",
     ],
     shortDescription:
       "1200 GSM rigid kappa board magnetic-flap gift box with precision die-cut EVA foam insert tailored to your kit items.",

@@ -189,8 +189,13 @@ export const getActiveProducts = async (req, res) => {
     }
 
     if (occasions.length > 0) {
-      filter.$or = filter.$or || [];
-      filter.occasionTags = { $in: occasions };
+      filter.$and = filter.$and || [];
+      filter.$and.push({
+        $or: [
+          { occasionTags: { $in: occasions } },
+          { useCases: { $in: occasions } },
+        ],
+      });
     }
 
     // Standard MongoDB regex search across core product metadata

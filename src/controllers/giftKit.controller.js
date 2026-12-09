@@ -17,6 +17,7 @@ const ALLOWED_CATEGORIES = [
   "Stationery",
   "Bags",
   "Electronics & Tech",
+  "Home & Appliances",
   "Travel",
   "Wellness",
   "Food & Hampers",
@@ -216,6 +217,12 @@ export const getActiveProducts = async (req, res) => {
     for (const band of budgetBands) {
       if (band === "under-500") {
         priceConditions.push({ minUnitPrice: { $lte: 499 } });
+      } else if (band === "500-1500") {
+        priceConditions.push({ minUnitPrice: { $gte: 500, $lte: 1500 } });
+      } else if (band === "1500-3000") {
+        priceConditions.push({ minUnitPrice: { $gte: 1501, $lte: 3000 } });
+      } else if (band === "3000-plus") {
+        priceConditions.push({ minUnitPrice: { $gte: 3001 } });
       } else if (band === "500-1000") {
         priceConditions.push({ minUnitPrice: { $gte: 500, $lte: 1000 } });
       } else if (band === "1000-2500") {
@@ -544,6 +551,7 @@ export const getKitSuggestions = async (req, res) => {
       drinkware: [],
       bags: [],
       electronics: [],
+      appliances: [],
       travel: [],
       wellness: [],
       food: [],
@@ -567,6 +575,9 @@ export const getKitSuggestions = async (req, res) => {
           break;
         case "Electronics & Tech":
           categories.electronics.push(product);
+          break;
+        case "Home & Appliances":
+          categories.appliances.push(product);
           break;
         case "Travel":
           categories.travel.push(product);

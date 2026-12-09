@@ -70,6 +70,7 @@ const productSchema = new mongoose.Schema(
         "Stationery",
         "Bags",
         "Electronics & Tech",
+        "Home & Appliances",
         "Travel",
         "Wellness",
         "Food & Hampers",

@@ -19,7 +19,7 @@ const SAMPLE_PRODUCTS = [
     ],
     shortDescription:
       "750W 5-cup drip coffee maker with reusable mesh filter, borosilicate carafe, and anti-drip warming plate for executive & festive gifting.",
-    occasionTags: ["Diwali", "New Year", "Client Gift", "Rewards"],
+    occasionTags: ["Festive & Diwali", "Diwali", "New Year", "Client Gift", "Rewards"],
     moq: 50,
     dispatchSla: "4–6 days",
     pricingTiers: [
@@ -49,7 +49,7 @@ const SAMPLE_PRODUCTS = [
     ],
     shortDescription:
       "Compact oil-free rapid air circulation fryer with temperature control and non-stick crisper basket — high-perceived-value festive & milestone gift.",
-    occasionTags: ["Diwali", "Rewards", "Client Gift"],
+    occasionTags: ["Festive & Diwali", "Diwali", "Rewards", "Client Gift"],
     moq: 50,
     dispatchSla: "5–7 days",
     pricingTiers: [
@@ -78,7 +78,7 @@ const SAMPLE_PRODUCTS = [
     ],
     shortDescription:
       "Branded 360° 4-wheel cabin trolley with number lock and telescopic handle — ideal for milestone awards, dealer schemes, and VIP client gifting.",
-    occasionTags: ["Rewards", "Client Gift", "Diwali"],
+    occasionTags: ["Rewards", "Client Gift", "Festive & Diwali", "Diwali"],
     moq: 50,
     dispatchSla: "5–7 days",
     pricingTiers: [
@@ -107,7 +107,7 @@ const SAMPLE_PRODUCTS = [
     ],
     shortDescription:
       "High-speed Borosil nutri-blender with stainless steel blades and travel sipper jars for healthy desk and home routines.",
-    occasionTags: ["Diwali", "New Year", "Rewards", "Client Gift"],
+    occasionTags: ["Festive & Diwali", "Diwali", "New Year", "Rewards", "Client Gift"],
     moq: 50,
     dispatchSla: "4–6 days",
     pricingTiers: [
@@ -136,7 +136,7 @@ const SAMPLE_PRODUCTS = [
     ],
     shortDescription:
       "10L compact OTG oven with temperature dial, 60-minute timer, and baking tray — popular Diwali & employee milestone appliance.",
-    occasionTags: ["Diwali", "Rewards", "Client Gift"],
+    occasionTags: ["Festive & Diwali", "Diwali", "Rewards", "Client Gift"],
     moq: 50,
     dispatchSla: "5–7 days",
     pricingTiers: [
@@ -165,7 +165,7 @@ const SAMPLE_PRODUCTS = [
     ],
     shortDescription:
       "Fast-heat portable vertical garment steamer safe on formals, kurtas, and travel wear — thoughtful executive and festive gift.",
-    occasionTags: ["Diwali", "Client Gift", "Rewards", "New Year"],
+    occasionTags: ["Festive & Diwali", "Diwali", "Client Gift", "Rewards", "New Year"],
     moq: 50,
     dispatchSla: "4–6 days",
     pricingTiers: [
@@ -193,8 +193,8 @@ const SAMPLE_PRODUCTS = [
       "https://images.unsplash.com/photo-1594212699903-ec8a3eca50f5?auto=format&fit=crop&w=800&q=80",
     ],
     shortDescription:
-      "Stainless steel rapid-boil electric kettle with auto shut-off and 360° swivel base, trusted for large-scale Diwali & onboarding batches.",
-    occasionTags: ["Diwali", "New Year", "Rewards", "Onboarding"],
+      "Stainless steel rapid-boil electric kettle with auto shut-off and 360° swivel base, trusted for large-scale Diwali & institutional batches.",
+    occasionTags: ["Festive & Diwali", "Diwali", "New Year", "Rewards", "Onboarding", "Institutional"],
     moq: 50,
     dispatchSla: "3–5 days",
     pricingTiers: [
@@ -222,8 +222,8 @@ const SAMPLE_PRODUCTS = [
       "https://images.unsplash.com/photo-1590874103328-eac38a683ce7?auto=format&fit=crop&w=800&q=80",
     ],
     shortDescription:
-      "Structured Lavie faux-leather work tote with roomy zip compartments and refined metal hardware for client & Women's Day / leadership gifting.",
-    occasionTags: ["Client Gift", "Rewards", "Diwali", "Events"],
+      "Structured Lavie faux-leather work tote with roomy zip compartments and refined metal hardware for client & leadership gifting.",
+    occasionTags: ["Client Gift", "Rewards", "Festive & Diwali", "Diwali", "Events"],
     moq: 50,
     dispatchSla: "4–6 days",
     pricingTiers: [
@@ -281,7 +281,7 @@ const SAMPLE_PRODUCTS = [
     ],
     shortDescription:
       "High-efficiency micro-crystal glass induction cooktop with preset Indian cooking modes — proven favourite for Diwali & channel incentives.",
-    occasionTags: ["Diwali", "Rewards", "Client Gift"],
+    occasionTags: ["Festive & Diwali", "Diwali", "Rewards", "Client Gift"],
     moq: 50,
     dispatchSla: "4–6 days",
     pricingTiers: [
@@ -310,7 +310,7 @@ const SAMPLE_PRODUCTS = [
     ],
     shortDescription:
       "300g classic festive pack of California almonds, W240 cashews, pistachios, and golden raisins with custom company branding sleeve.",
-    occasionTags: ["Diwali", "New Year", "Client Gift"],
+    occasionTags: ["Festive & Diwali", "Diwali", "New Year", "Client Gift", "Institutional"],
     moq: 50,
     dispatchSla: "3–5 days",
     pricingTiers: [
@@ -340,7 +340,7 @@ const SAMPLE_PRODUCTS = [
     ],
     shortDescription:
       "200g airtight premium glass-jar assortment of roasted & salted dry fruits inside a custom-branded festive rigid box.",
-    occasionTags: ["Diwali", "New Year", "Client Gift"],
+    occasionTags: ["Festive & Diwali", "Diwali", "New Year", "Client Gift"],
     moq: 50,
     dispatchSla: "3–5 days",
     pricingTiers: [
@@ -370,7 +370,7 @@ const SAMPLE_PRODUCTS = [
     ],
     shortDescription:
       "300g luxury rigid-box dry fruit hamper with premium roasted almonds, cashews, pistachios, and gold-foiled corporate message card.",
-    occasionTags: ["Diwali", "Client Gift", "New Year", "Rewards"],
+    occasionTags: ["Festive & Diwali", "Diwali", "Client Gift", "New Year", "Rewards"],
     moq: 50,
     dispatchSla: "3–5 days",
     pricingTiers: [
@@ -400,7 +400,7 @@ const SAMPLE_PRODUCTS = [
     ],
     shortDescription:
       "Handwoven reusable eco khadi conference & kit carry bag with wide gusset and crisp multi-color logo screen print.",
-    occasionTags: ["Events", "Onboarding", "Diwali"],
+    occasionTags: ["Events", "Onboarding", "Festive & Diwali", "Institutional"],
     moq: 50,
     dispatchSla: "3–5 days",
     pricingTiers: [
@@ -420,56 +420,56 @@ const SAMPLE_PRODUCTS = [
   },
 
   // =====================================================
-  // POPULAR INDIAN HOME & FESTIVE ADDITIONS
+  // EXPANDED DRY FRUITS COLLECTION (5% GST, HSN 20081920)
   // =====================================================
   {
-    name: "Borosil / Milton Insulated Stainless Steel Lunchbox Set (3 Containers)",
-    slug: "borosil-milton-insulated-lunchbox-set-3",
-    category: "Home & Appliances",
-    subCategory: "Tiffins & Lunchboxes",
-    brand: "Multiple Brands Available (Borosil / Milton / Cello)",
-    images: [
-      "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80",
-    ],
-    shortDescription:
-      "Leak-proof 3-container stainless steel insulated office lunchbox with soft washable carry jacket — high utility for employees.",
-    occasionTags: ["Onboarding", "Diwali", "Rewards"],
-    moq: 25,
-    dispatchSla: "3–5 days",
-    pricingTiers: [
-      { minQty: 25, maxQty: 99, indicativeUnitPrice: 890 },
-      { minQty: 100, maxQty: 499, indicativeUnitPrice: 820 },
-      { minQty: 500, maxQty: null, indicativeUnitPrice: 760 },
-    ],
-    customizationMethods: [
-      { method: "Screen Print", indicativeCostPerUnit: 25 },
-      { method: "Laser Engraving", indicativeCostPerUnit: 30 },
-      { method: "Custom Box Sleeve", indicativeCostPerUnit: 25 },
-    ],
-    hsnCode: "73239390",
-    gstRate: 18,
-    spec: "3x SS Containers + Insulated Jacket",
-    brandingPrice: 30,
-    budgetTags: [750, 1000],
-  },
-  {
-    name: "Premium 4-Jar Assorted Dry Fruit Festive Box (500g)",
-    slug: "premium-4-jar-assorted-dry-fruit-festive-box-500g",
+    name: "4-Jar Classic Dry Fruit Gift Box (400g)",
+    slug: "4-jar-classic-dry-fruit-gift-box-400g",
     category: "Food & Hampers",
-    subCategory: "Dry Fruit Packs",
+    subCategory: "Dry Fruit Gift Boxes",
     brand: "Trazoo Curated",
     images: [
       "https://images.unsplash.com/photo-1599599810769-bcde5a160d32?auto=format&fit=crop&w=800&q=80",
     ],
     shortDescription:
-      "Four airtight 125g jars of almonds, cashews, pistachios, and figs/raisins in a velvet-lined gold-foiled festive corporate box.",
-    occasionTags: ["Diwali", "Client Gift", "New Year"],
-    moq: 25,
+      "Almonds, cashews, raisins, and pistachios packed in 4 airtight PET/glass jars inside a custom-branded rigid festive box.",
+    occasionTags: ["Festive & Diwali", "Client Gift", "New Year", "Institutional"],
+    moq: 50,
     dispatchSla: "3–5 days",
     pricingTiers: [
-      { minQty: 25, maxQty: 99, indicativeUnitPrice: 1120 },
-      { minQty: 100, maxQty: 499, indicativeUnitPrice: 1040 },
-      { minQty: 500, maxQty: null, indicativeUnitPrice: 960 },
+      { minQty: 50, maxQty: 99, indicativeUnitPrice: 650 },
+      { minQty: 100, maxQty: 499, indicativeUnitPrice: 615 },
+      { minQty: 500, maxQty: null, indicativeUnitPrice: 575 },
+    ],
+    customizationMethods: [
+      { method: "Custom Box Sleeve", indicativeCostPerUnit: 25 },
+      { method: "Gold Foil Stamping", indicativeCostPerUnit: 35 },
+      { method: "Custom Greeting Card", indicativeCostPerUnit: 15 },
+    ],
+    hsnCode: "20081920",
+    gstRate: 5,
+    spec: "400g (4×100g Jars), 5% GST",
+    brandingPrice: 25,
+    budgetTags: [500, 750],
+  },
+  {
+    name: "6-Jar Royal Dry Fruit Gift Box (600g)",
+    slug: "6-jar-royal-dry-fruit-gift-box-600g",
+    category: "Food & Hampers",
+    subCategory: "Dry Fruit Gift Boxes",
+    brand: "Trazoo Curated",
+    images: [
+      "https://images.unsplash.com/photo-1607623814075-e51df1bdc82f?auto=format&fit=crop&w=800&q=80",
+    ],
+    shortDescription:
+      "Almonds, cashews, pistachios, walnuts, raisins & anjeer in 6 sealed jars presented inside a gold-foiled corporate box.",
+    occasionTags: ["Festive & Diwali", "Client Gift", "New Year"],
+    moq: 50,
+    dispatchSla: "3–5 days",
+    pricingTiers: [
+      { minQty: 50, maxQty: 99, indicativeUnitPrice: 980 },
+      { minQty: 100, maxQty: 499, indicativeUnitPrice: 930 },
+      { minQty: 500, maxQty: null, indicativeUnitPrice: 870 },
     ],
     customizationMethods: [
       { method: "Custom Box Sleeve", indicativeCostPerUnit: 30 },
@@ -478,68 +478,514 @@ const SAMPLE_PRODUCTS = [
     ],
     hsnCode: "20081920",
     gstRate: 5,
-    spec: "500g Net (4×125g), 5% GST",
+    spec: "600g (6×100g Jars), 5% GST",
     brandingPrice: 35,
     budgetTags: [1000],
   },
   {
-    name: "Pure Copper Water Bottle & 2 Tumblers Festive Gift Set",
-    slug: "pure-copper-bottle-2-tumblers-festive-set",
-    category: "Wellness",
-    subCategory: "Ayurvedic Drinkware",
+    name: "Diamond-Shaped Luxury Dry Fruit Box (4-Compartment, 450g)",
+    slug: "diamond-shaped-luxury-dry-fruit-box-450g",
+    category: "Food & Hampers",
+    subCategory: "Dry Fruit Gift Boxes",
+    brand: "Trazoo Curated",
+    images: [
+      "https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=800&q=80",
+    ],
+    shortDescription:
+      "Signature festive metallic hardboard diamond-cut box featuring 4 premium dry fruit sections & custom logo sleeve.",
+    occasionTags: ["Festive & Diwali", "Client Gift", "New Year"],
+    moq: 50,
+    dispatchSla: "4–6 days",
+    pricingTiers: [
+      { minQty: 50, maxQty: 99, indicativeUnitPrice: 820 },
+      { minQty: 100, maxQty: 499, indicativeUnitPrice: 780 },
+      { minQty: 500, maxQty: null, indicativeUnitPrice: 725 },
+    ],
+    customizationMethods: [
+      { method: "Custom Box Sleeve", indicativeCostPerUnit: 30 },
+      { method: "Gold Foil Stamping", indicativeCostPerUnit: 40 },
+      { method: "Custom Greeting Card", indicativeCostPerUnit: 15 },
+    ],
+    hsnCode: "20081920",
+    gstRate: 5,
+    spec: "450g, 4-Compartment Diamond Box, 5% GST",
+    brandingPrice: 35,
+    budgetTags: [750, 1000],
+  },
+  {
+    name: "Diamond-Shaped Grand Dry Fruit Box (6-Compartment, 650g)",
+    slug: "diamond-shaped-grand-dry-fruit-box-650g",
+    category: "Food & Hampers",
+    subCategory: "Dry Fruit Gift Boxes",
+    brand: "Trazoo Curated",
+    images: [
+      "https://images.unsplash.com/photo-1549007994-cb92caebd54b?auto=format&fit=crop&w=800&q=80",
+    ],
+    shortDescription:
+      "Premium 6-section diamond festive box packed with assorted roasted & classic dry fruits for leadership and VIP clients.",
+    occasionTags: ["Festive & Diwali", "Client Gift", "New Year"],
+    moq: 50,
+    dispatchSla: "4–6 days",
+    pricingTiers: [
+      { minQty: 50, maxQty: 99, indicativeUnitPrice: 1180 },
+      { minQty: 100, maxQty: 499, indicativeUnitPrice: 1120 },
+      { minQty: 500, maxQty: null, indicativeUnitPrice: 1040 },
+    ],
+    customizationMethods: [
+      { method: "Custom Box Sleeve", indicativeCostPerUnit: 35 },
+      { method: "Gold Foil Stamping", indicativeCostPerUnit: 45 },
+      { method: "Custom Greeting Card", indicativeCostPerUnit: 15 },
+    ],
+    hsnCode: "20081920",
+    gstRate: 5,
+    spec: "650g, 6-Compartment Diamond Box, 5% GST",
+    brandingPrice: 40,
+    budgetTags: [1000],
+  },
+  {
+    name: "Wooden / Velvet Carved Dry Fruit Gift Box (4-Partition, 400g)",
+    slug: "wooden-velvet-carved-dry-fruit-box-400g",
+    category: "Food & Hampers",
+    subCategory: "Dry Fruit Gift Boxes",
+    brand: "Trazoo Curated",
+    images: [
+      "https://images.unsplash.com/photo-1513885535751-8b9238bd345a?auto=format&fit=crop&w=800&q=80",
+    ],
+    shortDescription:
+      "Reusable handcrafted wooden & velvet-lined 4-partition keepsake box filled with 400g curated festive dry fruits.",
+    occasionTags: ["Festive & Diwali", "Client Gift", "New Year"],
+    moq: 50,
+    dispatchSla: "4–6 days",
+    pricingTiers: [
+      { minQty: 50, maxQty: 99, indicativeUnitPrice: 890 },
+      { minQty: 100, maxQty: 499, indicativeUnitPrice: 845 },
+      { minQty: 500, maxQty: null, indicativeUnitPrice: 790 },
+    ],
+    customizationMethods: [
+      { method: "Laser Engraving", indicativeCostPerUnit: 35 },
+      { method: "Gold Foil Stamping", indicativeCostPerUnit: 40 },
+      { method: "Custom Box Sleeve", indicativeCostPerUnit: 30 },
+    ],
+    hsnCode: "20081920",
+    gstRate: 5,
+    spec: "400g, Reusable Wooden/Velvet Box, 5% GST",
+    brandingPrice: 35,
+    budgetTags: [750, 1000],
+  },
+  {
+    name: "Festive Dry Fruit & Chocolate Signature Hamper",
+    slug: "festive-dry-fruit-chocolate-signature-hamper",
+    category: "Food & Hampers",
+    subCategory: "Festive Hampers",
+    brand: "Trazoo Curated",
+    images: [
+      "https://images.unsplash.com/photo-1548907040-4baa42d10919?auto=format&fit=crop&w=800&q=80",
+    ],
+    shortDescription:
+      "4 dry fruit jars paired with artisan chocolate bars & personalized corporate greeting card in a rigid magnetic gift box.",
+    occasionTags: ["Festive & Diwali", "Client Gift", "New Year"],
+    moq: 50,
+    dispatchSla: "3–5 days",
+    pricingTiers: [
+      { minQty: 50, maxQty: 99, indicativeUnitPrice: 1050 },
+      { minQty: 100, maxQty: 499, indicativeUnitPrice: 995 },
+      { minQty: 500, maxQty: null, indicativeUnitPrice: 920 },
+    ],
+    customizationMethods: [
+      { method: "Custom Box Sleeve", indicativeCostPerUnit: 30 },
+      { method: "Gold Foil Stamping", indicativeCostPerUnit: 40 },
+      { method: "Custom Greeting Card", indicativeCostPerUnit: 15 },
+    ],
+    hsnCode: "20081920",
+    gstRate: 5,
+    spec: "4 Jars + Artisan Chocolates, 5% GST",
+    brandingPrice: 35,
+    budgetTags: [1000],
+  },
+
+  // =====================================================
+  // EXPANDED HOME, KITCHEN APPLIANCES & TABLEWARE (Home & Appliances)
+  // =====================================================
+  {
+    name: "18-Piece Opalware Dinner & Plate Set",
+    slug: "18-piece-opalware-dinner-plate-set",
+    category: "Home & Appliances",
+    subCategory: "Dining & Tableware",
+    brand: "Multiple Brands Available (La Opala / Borosil / Cello)",
+    images: [
+      "https://images.unsplash.com/photo-1610701596007-11502861dcfa?auto=format&fit=crop&w=800&q=80",
+    ],
+    shortDescription:
+      "Toughened chip-resistant 18-piece opalware set with full plates, quarter plates & veg bowls in a corporate gift box.",
+    occasionTags: ["Festive & Diwali", "Diwali", "Rewards", "Client Gift"],
+    moq: 25,
+    dispatchSla: "4–6 days",
+    pricingTiers: [
+      { minQty: 25, maxQty: 99, indicativeUnitPrice: 1380 },
+      { minQty: 100, maxQty: 499, indicativeUnitPrice: 1320 },
+      { minQty: 500, maxQty: null, indicativeUnitPrice: 1240 },
+    ],
+    customizationMethods: [
+      { method: "Custom Box Sleeve", indicativeCostPerUnit: 40 },
+      { method: "Custom Greeting Card", indicativeCostPerUnit: 15 },
+    ],
+    hsnCode: "70134900",
+    gstRate: 18,
+    spec: "18-Piece Toughened Opalware",
+    brandingPrice: 40,
+    budgetTags: [1500],
+  },
+  {
+    name: "6-Piece Premium Crystal Glass / Tumbler Set",
+    slug: "6-piece-premium-crystal-glass-tumbler-set",
+    category: "Home & Appliances",
+    subCategory: "Glassware",
+    brand: "Multiple Brands Available (Borosil / Ocean)",
+    images: [
+      "https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?auto=format&fit=crop&w=800&q=80",
+    ],
+    shortDescription:
+      "Boxed 6-piece clarity crystal water/juice glass tumbler set — classic, budget-friendly festive & employee gift.",
+    occasionTags: ["Festive & Diwali", "Diwali", "New Year", "Institutional"],
+    moq: 50,
+    dispatchSla: "3–5 days",
+    pricingTiers: [
+      { minQty: 50, maxQty: 99, indicativeUnitPrice: 480 },
+      { minQty: 100, maxQty: 499, indicativeUnitPrice: 450 },
+      { minQty: 500, maxQty: null, indicativeUnitPrice: 415 },
+    ],
+    customizationMethods: [
+      { method: "Laser Engraving", indicativeCostPerUnit: 35 },
+      { method: "Custom Box Sleeve", indicativeCostPerUnit: 25 },
+    ],
+    hsnCode: "70133700",
+    gstRate: 18,
+    spec: "Set of 6 Crystal Tumblers",
+    brandingPrice: 25,
+    budgetTags: [500],
+  },
+  {
+    name: "6-Piece Cup & Saucer Tea Gift Set",
+    slug: "6-piece-cup-saucer-tea-gift-set",
+    category: "Home & Appliances",
+    subCategory: "Dining & Tableware",
+    brand: "Fine Bone China / Ceramic",
+    images: [
+      "https://images.unsplash.com/photo-1577937927133-66ef06acdf18?auto=format&fit=crop&w=800&q=80",
+    ],
+    shortDescription:
+      "6-piece fine ceramic / bone china cup and saucer set with subtle gold rim in a satin-lined presentation box.",
+    occasionTags: ["Festive & Diwali", "Client Gift", "New Year"],
+    moq: 50,
+    dispatchSla: "4–6 days",
+    pricingTiers: [
+      { minQty: 50, maxQty: 99, indicativeUnitPrice: 680 },
+      { minQty: 100, maxQty: 499, indicativeUnitPrice: 640 },
+      { minQty: 500, maxQty: null, indicativeUnitPrice: 590 },
+    ],
+    customizationMethods: [
+      { method: "Custom Box Sleeve", indicativeCostPerUnit: 30 },
+      { method: "UV Print", indicativeCostPerUnit: 35 },
+      { method: "Custom Greeting Card", indicativeCostPerUnit: 15 },
+    ],
+    hsnCode: "69111011",
+    gstRate: 18,
+    spec: "6 Cups + 6 Saucers, Gold Rim",
+    brandingPrice: 30,
+    budgetTags: [500, 750],
+  },
+  {
+    name: "24-Piece Stainless Steel Cutlery & Spoon Gift Set (Velvet Box)",
+    slug: "24-piece-stainless-steel-cutlery-velvet-box",
+    category: "Home & Appliances",
+    subCategory: "Cutlery & Tableware",
+    brand: "Multiple Brands Available",
+    images: [
+      "https://images.unsplash.com/photo-1585515320310-259814833e62?auto=format&fit=crop&w=800&q=80",
+    ],
+    shortDescription:
+      "24-piece mirror-finish stainless steel cutlery set (dinner spoons, forks, tea spoons, knives) in silver or gold finish inside a velvet box.",
+    occasionTags: ["Festive & Diwali", "Diwali", "Client Gift", "Rewards"],
+    moq: 50,
+    dispatchSla: "4–6 days",
+    pricingTiers: [
+      { minQty: 50, maxQty: 99, indicativeUnitPrice: 790 },
+      { minQty: 100, maxQty: 499, indicativeUnitPrice: 745 },
+      { minQty: 500, maxQty: null, indicativeUnitPrice: 690 },
+    ],
+    customizationMethods: [
+      { method: "Laser Engraving", indicativeCostPerUnit: 40 },
+      { method: "Custom Box Sleeve", indicativeCostPerUnit: 30 },
+      { method: "Gold Foil Stamping", indicativeCostPerUnit: 35 },
+    ],
+    hsnCode: "82152000",
+    gstRate: 12,
+    spec: "24-Piece SS 304 + Velvet Box, 12% GST",
+    brandingPrice: 35,
+    budgetTags: [750],
+  },
+  {
+    name: "3-Piece Insulated Hot-Pot Casserole Set",
+    slug: "3-piece-insulated-hot-pot-casserole-set",
+    category: "Home & Appliances",
+    subCategory: "Kitchen & Dining",
+    brand: "Multiple Brands Available (Milton / Cello)",
+    images: [
+      "https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?auto=format&fit=crop&w=800&q=80",
+    ],
+    shortDescription:
+      "PU-insulated stainless-steel inner 3-piece hot-pot casserole set (500 ml, 1000 ml, 1500 ml) keeping meals warm for hours.",
+    occasionTags: ["Festive & Diwali", "Diwali", "Rewards", "Institutional"],
+    moq: 50,
+    dispatchSla: "3–5 days",
+    pricingTiers: [
+      { minQty: 50, maxQty: 99, indicativeUnitPrice: 720 },
+      { minQty: 100, maxQty: 499, indicativeUnitPrice: 680 },
+      { minQty: 500, maxQty: null, indicativeUnitPrice: 630 },
+    ],
+    customizationMethods: [
+      { method: "Screen Print", indicativeCostPerUnit: 25 },
+      { method: "Custom Box Sleeve", indicativeCostPerUnit: 30 },
+    ],
+    hsnCode: "39241090",
+    gstRate: 18,
+    spec: "500ml + 1000ml + 1500ml Set",
+    brandingPrice: 25,
+    budgetTags: [750],
+  },
+  {
+    name: "6-Piece Glass Pudding & Serving Bowl Set with Spoons",
+    slug: "6-piece-glass-pudding-serving-bowl-set",
+    category: "Home & Appliances",
+    subCategory: "Glassware",
+    brand: "Multiple Brands Available (Borosil / Yera)",
+    images: [
+      "https://images.unsplash.com/photo-1578916171728-46686eac8d58?auto=format&fit=crop&w=800&q=80",
+    ],
+    shortDescription:
+      "6-piece tempered clear glass dessert & serving bowl set with matching spoons in a festive corporate gift pack.",
+    occasionTags: ["Festive & Diwali", "Diwali", "New Year", "Institutional"],
+    moq: 50,
+    dispatchSla: "3–5 days",
+    pricingTiers: [
+      { minQty: 50, maxQty: 99, indicativeUnitPrice: 540 },
+      { minQty: 100, maxQty: 499, indicativeUnitPrice: 505 },
+      { minQty: 500, maxQty: null, indicativeUnitPrice: 465 },
+    ],
+    customizationMethods: [
+      { method: "Custom Box Sleeve", indicativeCostPerUnit: 25 },
+      { method: "Custom Greeting Card", indicativeCostPerUnit: 15 },
+    ],
+    hsnCode: "70134900",
+    gstRate: 18,
+    spec: "6 Glass Bowls + 6 Spoons",
+    brandingPrice: 25,
+    budgetTags: [500],
+  },
+  {
+    name: "3-Piece Non-Stick Cookware Gift Set",
+    slug: "3-piece-non-stick-cookware-gift-set",
+    category: "Home & Appliances",
+    subCategory: "Cookware",
+    brand: "Multiple Brands Available (Prestige / Wonderchef)",
+    images: [
+      "https://images.unsplash.com/photo-1584990347449-a2d4c2c044c9?auto=format&fit=crop&w=800&q=80",
+    ],
+    shortDescription:
+      "PFOA-free 3-piece granite/non-stick cookware gift set containing Dosa Tawa, Fry Pan & Kadhai with tempered glass lid.",
+    occasionTags: ["Festive & Diwali", "Diwali", "Rewards", "Client Gift"],
+    moq: 25,
+    dispatchSla: "4–6 days",
+    pricingTiers: [
+      { minQty: 25, maxQty: 99, indicativeUnitPrice: 1490 },
+      { minQty: 100, maxQty: 499, indicativeUnitPrice: 1420 },
+      { minQty: 500, maxQty: null, indicativeUnitPrice: 1340 },
+    ],
+    customizationMethods: [
+      { method: "Custom Box Sleeve", indicativeCostPerUnit: 40 },
+      { method: "Custom Greeting Card", indicativeCostPerUnit: 15 },
+    ],
+    hsnCode: "76151011",
+    gstRate: 18,
+    spec: "Tawa + Fry Pan + Kadhai w/ Lid",
+    brandingPrice: 40,
+    budgetTags: [1500],
+  },
+  {
+    name: "Electric Sandwich Maker & Grill Toaster",
+    slug: "electric-sandwich-maker-grill-toaster",
+    category: "Home & Appliances",
+    subCategory: "Kitchen Appliances",
+    brand: "Multiple Brands Available (Prestige / Pigeon / Bajaj)",
+    images: [
+      "https://images.unsplash.com/photo-1528735602780-2552fd46c7af?auto=format&fit=crop&w=800&q=80",
+    ],
+    shortDescription:
+      "750W non-stick fixed-grill sandwich toaster with power indicators and cool-touch handle — practical festive & employee gift.",
+    occasionTags: ["Festive & Diwali", "Diwali", "Rewards", "New Year"],
+    moq: 25,
+    dispatchSla: "4–6 days",
+    pricingTiers: [
+      { minQty: 25, maxQty: 99, indicativeUnitPrice: 1180 },
+      { minQty: 100, maxQty: 499, indicativeUnitPrice: 1130 },
+      { minQty: 500, maxQty: null, indicativeUnitPrice: 1060 },
+    ],
+    customizationMethods: [
+      { method: "Custom Box Sleeve", indicativeCostPerUnit: 35 },
+      { method: "Custom Greeting Card", indicativeCostPerUnit: 15 },
+    ],
+    hsnCode: "85167200",
+    gstRate: 18,
+    spec: "750W, Non-Stick Grill Plates",
+    brandingPrice: 35,
+    budgetTags: [1000, 1500],
+  },
+  {
+    name: "3-Jar Mixer Grinder (500W–750W)",
+    slug: "3-jar-mixer-grinder-500w-750w",
+    category: "Home & Appliances",
+    subCategory: "Kitchen Appliances",
+    brand: "Multiple Brands Available (Bajaj / Prestige / Butterfly)",
+    images: [
+      "https://images.unsplash.com/photo-1570222094114-d054a817e56b?auto=format&fit=crop&w=800&q=80",
+    ],
+    shortDescription:
+      "Heavy-duty copper motor mixer grinder with 3 stainless steel jars (liquidizing, dry, chutney) for premium milestone & Diwali awards.",
+    occasionTags: ["Festive & Diwali", "Diwali", "Rewards", "Client Gift"],
+    moq: 25,
+    dispatchSla: "4–6 days",
+    pricingTiers: [
+      { minQty: 25, maxQty: 99, indicativeUnitPrice: 2150 },
+      { minQty: 100, maxQty: 499, indicativeUnitPrice: 2060 },
+      { minQty: 500, maxQty: null, indicativeUnitPrice: 1950 },
+    ],
+    customizationMethods: [
+      { method: "Custom Box Sleeve", indicativeCostPerUnit: 45 },
+      { method: "Custom Greeting Card", indicativeCostPerUnit: 15 },
+    ],
+    hsnCode: "85094010",
+    gstRate: 18,
+    spec: "500W–750W Copper Motor, 3 SS Jars",
+    brandingPrice: 45,
+    budgetTags: [2000],
+  },
+  {
+    name: "Stainless Steel 3-Container Insulated Office Lunchbox Set",
+    slug: "stainless-steel-3-container-insulated-lunchbox-set",
+    category: "Home & Appliances",
+    subCategory: "Tiffins & Lunchboxes",
+    brand: "Multiple Brands Available (Milton / Borosil)",
+    images: [
+      "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80",
+    ],
+    shortDescription:
+      "Leak-proof 3-container stainless steel insulated office lunchbox with soft washable carry jacket — high daily utility for teams.",
+    occasionTags: ["Onboarding", "Festive & Diwali", "Rewards", "Institutional"],
+    moq: 50,
+    dispatchSla: "3–5 days",
+    pricingTiers: [
+      { minQty: 50, maxQty: 99, indicativeUnitPrice: 580 },
+      { minQty: 100, maxQty: 499, indicativeUnitPrice: 545 },
+      { minQty: 500, maxQty: null, indicativeUnitPrice: 505 },
+    ],
+    customizationMethods: [
+      { method: "Screen Print", indicativeCostPerUnit: 25 },
+      { method: "Laser Engraving", indicativeCostPerUnit: 30 },
+      { method: "Custom Box Sleeve", indicativeCostPerUnit: 25 },
+    ],
+    hsnCode: "73239390",
+    gstRate: 12,
+    spec: "3×SS Containers + Jacket, 12% GST",
+    brandingPrice: 25,
+    budgetTags: [500],
+  },
+  {
+    name: "Pure Copper Bottle & 2-Glass Gift Set",
+    slug: "pure-copper-bottle-2-glass-gift-set",
+    category: "Home & Appliances",
+    subCategory: "Wellness Drinkware",
     brand: "Trazoo Curated",
     images: [
       "https://images.unsplash.com/photo-1556228578-8c89e6adf883?auto=format&fit=crop&w=800&q=80",
     ],
     shortDescription:
-      "Food-grade hammered pure copper bottle (950 ml) with two matching tumblers in a presentation gift box for Diwali & client gifting.",
-    occasionTags: ["Diwali", "Client Gift", "New Year"],
+      "1L hammered pure food-grade copper bottle with two matching tumblers inside a velvet-lined rigid corporate gift box.",
+    occasionTags: ["Festive & Diwali", "Diwali", "Client Gift", "New Year"],
     moq: 25,
     dispatchSla: "4–6 days",
     pricingTiers: [
-      { minQty: 25, maxQty: 99, indicativeUnitPrice: 790 },
-      { minQty: 100, maxQty: 499, indicativeUnitPrice: 725 },
-      { minQty: 500, maxQty: null, indicativeUnitPrice: 665 },
+      { minQty: 25, maxQty: 99, indicativeUnitPrice: 860 },
+      { minQty: 100, maxQty: 499, indicativeUnitPrice: 815 },
+      { minQty: 500, maxQty: null, indicativeUnitPrice: 760 },
     ],
     customizationMethods: [
       { method: "Laser Engraving", indicativeCostPerUnit: 35 },
       { method: "Custom Box Sleeve", indicativeCostPerUnit: 30 },
       { method: "Gold Foil Stamping", indicativeCostPerUnit: 40 },
     ],
-    hsnCode: "74181022",
+    hsnCode: "74181021",
     gstRate: 12,
-    spec: "Pure Copper, Lacquer Coated",
+    spec: "1L Pure Copper + 2 Tumblers, 12% GST",
     brandingPrice: 35,
-    budgetTags: [750],
+    budgetTags: [750, 1000],
   },
   {
-    name: "Prestige / Pigeon Non-Stick Grill Sandwich Maker (750W)",
-    slug: "prestige-pigeon-grill-sandwich-maker-750w",
+    name: "Airtight Glass Kitchen Storage Jar Set (Set of 4)",
+    slug: "airtight-glass-kitchen-storage-jar-set-4",
     category: "Home & Appliances",
-    subCategory: "Kitchen Appliances",
-    brand: "Multiple Brands Available (Prestige / Pigeon)",
+    subCategory: "Kitchen Storage",
+    brand: "Multiple Brands Available (Borosil / Cello)",
     images: [
-      "https://images.unsplash.com/photo-1528735602780-2552fd46c7af?auto=format&fit=crop&w=800&q=80",
+      "https://images.unsplash.com/photo-1584568694244-14fbdf83bd30?auto=format&fit=crop&w=800&q=80",
     ],
     shortDescription:
-      "750W fixed-grill non-stick sandwich toaster with power indicators and cool-touch handle — practical festive & employee gift.",
-    occasionTags: ["Diwali", "Rewards", "New Year"],
-    moq: 25,
+      "Set of 4 borosilicate glass storage containers with airtight bamboo/stainless steel lids in a branded gift box.",
+    occasionTags: ["Festive & Diwali", "Diwali", "New Year", "Client Gift"],
+    moq: 50,
     dispatchSla: "4–6 days",
     pricingTiers: [
-      { minQty: 25, maxQty: 99, indicativeUnitPrice: 1320 },
-      { minQty: 100, maxQty: 499, indicativeUnitPrice: 1240 },
-      { minQty: 500, maxQty: null, indicativeUnitPrice: 1165 },
+      { minQty: 50, maxQty: 99, indicativeUnitPrice: 620 },
+      { minQty: 100, maxQty: 499, indicativeUnitPrice: 585 },
+      { minQty: 500, maxQty: null, indicativeUnitPrice: 540 },
     ],
     customizationMethods: [
-      { method: "Custom Box Sleeve", indicativeCostPerUnit: 35 },
-      { method: "Custom Greeting Card", indicativeCostPerUnit: 15 },
+      { method: "Laser Engraving", indicativeCostPerUnit: 25 },
+      { method: "Custom Box Sleeve", indicativeCostPerUnit: 30 },
     ],
-    hsnCode: "85167990",
+    hsnCode: "70109000",
     gstRate: 18,
-    spec: "750W, Non-Stick Grill Plates",
-    brandingPrice: 35,
-    budgetTags: [1000, 1500],
+    spec: "4×Borosilicate Glass Jars",
+    brandingPrice: 25,
+    budgetTags: [500, 750],
+  },
+  {
+    name: "Stainless Steel 7-Cup Spice Box (Masala Dabba) Gift Pack",
+    slug: "stainless-steel-7-cup-spice-box-masala-dabba",
+    category: "Home & Appliances",
+    subCategory: "Kitchen & Dining",
+    brand: "Multiple Brands Available",
+    images: [
+      "https://images.unsplash.com/photo-1596040033229-a9821ebd058d?auto=format&fit=crop&w=800&q=80",
+    ],
+    shortDescription:
+      "Mirror-finish heavy-gauge stainless steel 7-cup spice box with shatterproof see-through lid and measuring spoon.",
+    occasionTags: ["Festive & Diwali", "Diwali", "Institutional", "Rewards"],
+    moq: 50,
+    dispatchSla: "3–5 days",
+    pricingTiers: [
+      { minQty: 50, maxQty: 99, indicativeUnitPrice: 440 },
+      { minQty: 100, maxQty: 499, indicativeUnitPrice: 410 },
+      { minQty: 500, maxQty: null, indicativeUnitPrice: 375 },
+    ],
+    customizationMethods: [
+      { method: "Laser Engraving", indicativeCostPerUnit: 25 },
+      { method: "Custom Box Sleeve", indicativeCostPerUnit: 25 },
+    ],
+    hsnCode: "73239390",
+    gstRate: 12,
+    spec: "7 Cups + See-Through Lid, 12% GST",
+    brandingPrice: 25,
+    budgetTags: [500],
   },
   {
     name: "Crompton / Havells Dry Iron & Travel Pouch Corporate Set",
@@ -552,7 +998,7 @@ const SAMPLE_PRODUCTS = [
     ],
     shortDescription:
       "1000W non-stick PTFE soleplate dry iron with 360° swivel cord and overheat safety cutoff, ideal for wide corporate distribution.",
-    occasionTags: ["Diwali", "Rewards", "New Year"],
+    occasionTags: ["Festive & Diwali", "Diwali", "Rewards", "New Year"],
     moq: 25,
     dispatchSla: "3–5 days",
     pricingTiers: [
@@ -572,7 +1018,7 @@ const SAMPLE_PRODUCTS = [
   },
 
   // =====================================================
-  // CALIBRATED CORE CORPORATE GIFTING CATALOG
+  // CORE CORPORATE GIFTING CATALOG (CALIBRATED)
   // =====================================================
   {
     name: "Bio-Washed Cotton Polo T-Shirt (220 GSM)",
@@ -585,7 +1031,7 @@ const SAMPLE_PRODUCTS = [
     ],
     shortDescription:
       "Combed ring-spun 220 GSM bio-washed pique cotton polo with breathable collar, ideal for employee onboarding kits and events.",
-    occasionTags: ["Onboarding", "Events", "Rewards"],
+    occasionTags: ["Onboarding", "Events", "Rewards", "Institutional"],
     moq: 25,
     dispatchSla: "4–6 days",
     pricingTiers: [
@@ -615,7 +1061,7 @@ const SAMPLE_PRODUCTS = [
     ],
     shortDescription:
       "Soft 180 GSM bio-washed single-jersey cotton tee built for hackathons, offsites, townhalls, and onboarding welcome kits.",
-    occasionTags: ["Events", "Onboarding"],
+    occasionTags: ["Events", "Onboarding", "Institutional"],
     moq: 50,
     dispatchSla: "3–5 days",
     pricingTiers: [
@@ -644,7 +1090,7 @@ const SAMPLE_PRODUCTS = [
     ],
     shortDescription:
       "Heavyweight 320 GSM brushed fleece zip hoodie with metal zipper and double-lined hood for winter & onboarding gifting.",
-    occasionTags: ["Onboarding", "New Year", "Rewards"],
+    occasionTags: ["Onboarding", "New Year", "Rewards", "Institutional"],
     moq: 25,
     dispatchSla: "5–7 days",
     pricingTiers: [
@@ -674,7 +1120,7 @@ const SAMPLE_PRODUCTS = [
     ],
     shortDescription:
       "Double-wall 304 food-grade stainless steel flask keeping beverages hot for 12h and cold for 24h.",
-    occasionTags: ["Onboarding", "Diwali", "Events", "Rewards"],
+    occasionTags: ["Onboarding", "Festive & Diwali", "Events", "Rewards", "Institutional"],
     moq: 25,
     dispatchSla: "3–5 days",
     pricingTiers: [
@@ -704,7 +1150,7 @@ const SAMPLE_PRODUCTS = [
     ],
     shortDescription:
       "Touch-cap LED temperature readout stainless steel bottle with tea infuser strainer and individual gift box.",
-    occasionTags: ["Onboarding", "New Year", "Client Gift", "Diwali"],
+    occasionTags: ["Onboarding", "New Year", "Client Gift", "Festive & Diwali"],
     moq: 25,
     dispatchSla: "3–5 days",
     pricingTiers: [
@@ -763,7 +1209,7 @@ const SAMPLE_PRODUCTS = [
     ],
     shortDescription:
       "80 GSM cream ivory ruled pages with elastic band, ribbon bookmark, and pen loop in executive PU cover.",
-    occasionTags: ["Onboarding", "Events", "New Year"],
+    occasionTags: ["Onboarding", "Events", "New Year", "Institutional"],
     moq: 50,
     dispatchSla: "3–5 days",
     pricingTiers: [
@@ -793,7 +1239,7 @@ const SAMPLE_PRODUCTS = [
     ],
     shortDescription:
       "Two-piece presentation box containing an A5 PU leatherette diary and matching anodized metal rollerball pen.",
-    occasionTags: ["New Year", "Diwali", "Client Gift", "Onboarding"],
+    occasionTags: ["New Year", "Festive & Diwali", "Client Gift", "Onboarding", "Institutional"],
     moq: 25,
     dispatchSla: "3–5 days",
     pricingTiers: [
@@ -823,7 +1269,7 @@ const SAMPLE_PRODUCTS = [
     ],
     shortDescription:
       "Water-resistant 1680D ballistic fabric backpack with dedicated 15.6-inch laptop sleeve, trolley strap, and USB port.",
-    occasionTags: ["Onboarding", "Rewards", "Client Gift"],
+    occasionTags: ["Onboarding", "Rewards", "Client Gift", "Institutional"],
     moq: 25,
     dispatchSla: "4–6 days",
     pricingTiers: [
@@ -853,7 +1299,7 @@ const SAMPLE_PRODUCTS = [
     ],
     shortDescription:
       "BIS-certified 10,000 mAh Li-Polymer power bank with 22.5W Type-C PD + dual USB output and metallic body.",
-    occasionTags: ["Diwali", "Client Gift", "Rewards", "New Year"],
+    occasionTags: ["Festive & Diwali", "Client Gift", "Rewards", "New Year"],
     moq: 25,
     dispatchSla: "3–5 days",
     pricingTiers: [
@@ -883,7 +1329,7 @@ const SAMPLE_PRODUCTS = [
     ],
     shortDescription:
       "IPX5 splash-resistant 5W wireless speaker with 8-hour battery, fabric mesh grill, and crisp bass output.",
-    occasionTags: ["Diwali", "Rewards", "Client Gift"],
+    occasionTags: ["Festive & Diwali", "Rewards", "Client Gift"],
     moq: 25,
     dispatchSla: "4–6 days",
     pricingTiers: [
@@ -913,7 +1359,7 @@ const SAMPLE_PRODUCTS = [
     ],
     shortDescription:
       "8-inch high-clarity K9 crystal award mounted on solid walnut base with individual recipient name engraving.",
-    occasionTags: ["Rewards", "Events"],
+    occasionTags: ["Rewards", "Events", "Institutional"],
     moq: 10,
     dispatchSla: "4–6 days",
     pricingTiers: [
@@ -941,8 +1387,8 @@ const SAMPLE_PRODUCTS = [
       "https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=800&q=80",
     ],
     shortDescription:
-      "Full-color sublimation 20 mm satin lanyard with safety breakaway clasp and frosted ID badge holder for conferences.",
-    occasionTags: ["Events", "Onboarding"],
+      "Full-color sublimation 20 mm satin lanyard with safety breakaway clasp and frosted ID badge holder for conferences & campuses.",
+    occasionTags: ["Events", "Onboarding", "Institutional"],
     moq: 100,
     dispatchSla: "Same-day dispatch",
     pricingTiers: [
@@ -971,7 +1417,7 @@ const SAMPLE_PRODUCTS = [
     ],
     shortDescription:
       "1200 GSM rigid kappa board magnetic-flap gift box with precision die-cut EVA foam insert tailored to your kit items.",
-    occasionTags: ["Onboarding", "Diwali", "New Year", "Client Gift", "Rewards"],
+    occasionTags: ["Onboarding", "Festive & Diwali", "New Year", "Client Gift", "Rewards", "Institutional"],
     moq: 25,
     dispatchSla: "4–6 days",
     pricingTiers: [

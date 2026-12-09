@@ -151,10 +151,13 @@ const parseMultiParam = (raw) => {
 // Expand footer/alias occasion terms so both legacy links and new tags match
 const expandOccasionAliases = (occasions) => {
   const aliasMap = {
-    festive: ["Festive", "Diwali", "New Year"],
-    diwali: ["Diwali", "Festive"],
+    festive: ["Festive", "Diwali", "New Year", "Festive & Diwali"],
+    diwali: ["Diwali", "Festive", "Festive & Diwali"],
+    "festive & diwali": ["Festive & Diwali", "Diwali", "Festive"],
     "client gifting": ["Client Gift", "Client gifting"],
     "client gift": ["Client Gift", "Client gifting"],
+    institutional: ["Institutional", "Institutional Gifting"],
+    "institutional gifting": ["Institutional", "Institutional Gifting"],
   };
 
   const expanded = new Set();

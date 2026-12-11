@@ -284,7 +284,7 @@ const buildCuratedProductMix = (products, seedInput) => {
 // ✅ Get Active Products Only (Frontend - supports search & B2B filters)
 export const getActiveProducts = async (req, res) => {
   try {
-    const { q, budget, minPrice, maxPrice, moq, sort, seed } = req.query;
+    const { q, budget, minPrice, maxPrice, moq, sort, seed, page, limit } = req.query;
     const categories = parseMultiParam(req.query.category);
     const occasions = expandOccasionAliases([
       ...parseMultiParam(req.query.occasion),
@@ -373,18 +373,47 @@ export const getActiveProducts = async (req, res) => {
 
     const sortMode = String(sort || "curated").trim().toLowerCase();
 
+    // Pagination params (default: page=1, limit=60, max=120)
+    const pageNum = Math.max(1, parseInt(page) || 1);
+    const limitNum = Math.min(120, Math.max(1, parseInt(limit) || 60));
+    const skip = (pageNum - 1) * limitNum;
+
+    // Projection for lean queries (only fields needed by ProductRange/ProductCard)
+    const projection = {
+      name: 1,
+      shortDescription: 1,
+      category: 1,
+      subCategory: 1,
+      brand: 1,
+      images: 1,
+      minUnitPrice: 1,
+      minMoq: 1,
+      dispatchSla: 1,
+      customizationMethods: 1,
+      pricingTiers: 1,
+      occasionTags: 1,
+      useCases: 1,
+      budgetTags: 1,
+      isActive: 1,
+      slug: 1,
+    };
+
     if (sortMode === "price_asc" || sortMode === "price_desc" || sortMode === "moq_asc" || sortMode === "newest") {
       let sortObj = { minUnitPrice: 1, createdAt: -1 };
       if (sortMode === "price_desc") sortObj = { minUnitPrice: -1, createdAt: -1 };
       else if (sortMode === "moq_asc") sortObj = { minMoq: 1, minUnitPrice: 1 };
       else if (sortMode === "newest") sortObj = { createdAt: -1 };
 
-      const products = await Product.find(filter).sort(sortObj);
-      return res.json(products);
+      const [products, total] = await Promise.all([
+        Product.find(filter, projection).sort(sortObj).skip(skip).limit(limitNum).lean(),
+        Product.countDocuments(filter),
+      ]);
+      return res.json({ products, total, page: pageNum, limit: limitNum, totalPages: Math.ceil(total / limitNum) });
     }
 
     // Default ("curated", "featured") or "shuffle": rotate within categories & interleave core first
-    const rawProducts = await Product.find(filter).sort({ createdAt: 1, _id: 1 });
+    const rawProducts = await Product.find(filter, projection).sort({ createdAt: 1, _id: 1 }).lean();
+    const total = rawProducts.length;
     const parsedSeed = Number(seed);
     const effectiveSeed =
       sortMode === "shuffle"
@@ -394,7 +423,9 @@ export const getActiveProducts = async (req, res) => {
         : Math.floor(Date.now() / (30 * 60 * 1000)) + 1;
 
     const curated = buildCuratedProductMix(rawProducts, effectiveSeed);
-    res.json(curated);
+    // Apply pagination to curated results
+    const paginated = curated.slice(skip, skip + limitNum);
+    res.json({ products: paginated, total, page: pageNum, limit: limitNum, totalPages: Math.ceil(total / limitNum) });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
@@ -786,3 +817,4 @@ export const calculateKitPrice = async (req, res) => {
     res.status(500).json({ message: error.message });
   }
 };
+

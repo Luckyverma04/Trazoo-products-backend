@@ -3,10 +3,8 @@ import path from "path";
 import { fileURLToPath } from "url";
 import cloudinary from "cloudinary";
 
-// 🔥 FORCE env load HERE (ESM FIX)
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-dotenv.config({ path: path.resolve(__dirname, "../../.env") });
+// 🔥 FORCE env load HERE (ESM FIX) - use process.cwd() for reliability
+dotenv.config({ path: path.resolve(process.cwd(), ".env") });
 
 // 🔥 CONFIG AFTER env is loaded
 cloudinary.v2.config({

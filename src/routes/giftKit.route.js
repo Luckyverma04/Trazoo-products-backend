@@ -6,6 +6,7 @@ import {
   getProductByIdOrSlug,
   updateProduct,
   toggleProductStatus,
+  deleteProduct,            // ✅ NEW - delete product
   getKitSuggestions,
   calculateKitPrice,
 } from "../controllers/giftKit.controller.js";
@@ -31,6 +32,7 @@ router.get("/products/active", getActiveProducts);          // ✅ NEW - Fronten
 router.get("/products/:idOrSlug", getProductByIdOrSlug);    // ✅ Single product lookup
 router.put("/products/:id", protect, isAdmin, uploadProductImage, updateProduct);
 router.patch("/products/:id/toggle", protect, isAdmin, toggleProductStatus);
+router.delete("/products/:id", protect, isAdmin, deleteProduct);  // ✅ NEW - Delete product
 
 /* ========= KIT TOOL ========= */
 router.get("/kit/suggestions", getKitSuggestions);

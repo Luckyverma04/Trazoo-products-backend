@@ -3,6 +3,15 @@ import crypto from "crypto";
 import jwt from "jsonwebtoken";
 import sendEmail from "../utils/sendEmail.js";
 import Enquiry from "../models/enquiry.model.js";
+
+const getJwtSecret = () => {
+  const secret = process.env.JWT_SECRET;
+  if (!secret || !secret.trim()) {
+    throw new Error("JWT_SECRET environment variable is not set");
+  }
+  return secret;
+};
+
 // -----------------------------------------
 // 📌 Send OTP Email
 // -----------------------------------------
@@ -28,32 +37,31 @@ export const registerUser = async (req, res) => {
     const { name, email, password } = req.body;
 
     // Check if user already exists
-  const existingUser = await User.findOne({ email });
+    const existingUser = await User.findOne({ email });
 
-// =========================
-// USER EXISTS
-// =========================
-if (existingUser) {
+    // =========================
+    // USER EXISTS
+    // =========================
+    if (existingUser) {
+      // already verified
+      if (existingUser.isEmailVerified) {
+        return res.status(400).json({
+          message: "User already exists",
+        });
+      }
 
-  // already verified
-  if (existingUser.isEmailVerified) {
-    return res.status(400).json({
-      message: "User already exists",
-    });
-  }
+      // NOT verified yet
+      const { plainOtp } = existingUser.generateOTP();
 
-  // NOT verified yet
-  const otp = existingUser.generateOTP();
+      await existingUser.save();
 
-  await existingUser.save();
+      await sendOTPEmail(email, plainOtp);
 
-  await sendOTPEmail(email, otp);
-
-  return res.status(200).json({
-    success: true,
-    message: "Account exists but not verified. New OTP sent.",
-  });
-}
+      return res.status(200).json({
+        success: true,
+        message: "Account exists but not verified. New OTP sent.",
+      });
+    }
 
     // Create user → ALWAYS customer
     const user = new User({
@@ -64,19 +72,18 @@ if (existingUser) {
     });
 
     // Generate OTP
-    const otp = user.generateOTP();
+    const { plainOtp } = user.generateOTP();
 
     // Save user
     await user.save();
 
     // Send OTP via email
-    await sendOTPEmail(email, otp);
+    await sendOTPEmail(email, plainOtp);
 
     res.status(201).json({
       success: true,
       message: "User registered. OTP sent to email.",
     });
-
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
@@ -102,35 +109,35 @@ export const verifyEmail = async (req, res) => {
     user.otpExpires = undefined;
 
     await user.save();
-const token = jwt.sign(
-  {
-    id: user._id,
-    role: user.role,
-  },
-  process.env.JWT_SECRET,
-  {
-    expiresIn: "7d",
-  }
-);
 
-res.json({
-  success: true,
-  message: "Email verified successfully",
-  token,
-  user: {
-    name: user.name,
-    email: user.email,
-    role: user.role,
-  },
-});
+    const token = jwt.sign(
+      {
+        id: user._id,
+        role: user.role,
+      },
+      getJwtSecret(),
+      {
+        expiresIn: "7d",
+      }
+    );
 
+    res.json({
+      success: true,
+      message: "Email verified successfully",
+      token,
+      user: {
+        name: user.name,
+        email: user.email,
+        role: user.role,
+      },
+    });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
 };
+
 export const resendOTP = async (req, res) => {
   try {
-
     const { email } = req.body;
 
     const user = await User.findOne({ email });
@@ -147,17 +154,16 @@ export const resendOTP = async (req, res) => {
       });
     }
 
-    const otp = user.generateOTP();
+    const { plainOtp } = user.generateOTP();
 
     await user.save();
 
-    await sendOTPEmail(email, otp);
+    await sendOTPEmail(email, plainOtp);
 
     res.json({
       success: true,
       message: "OTP resent successfully",
     });
-
   } catch (error) {
     res.status(500).json({
       message: error.message,
@@ -186,7 +192,7 @@ export const loginUser = async (req, res) => {
 
     const token = jwt.sign(
       { id: user._id, role: user.role },
-      process.env.JWT_SECRET,
+      getJwtSecret(),
       { expiresIn: "7d" }
     );
 
@@ -200,7 +206,6 @@ export const loginUser = async (req, res) => {
         role: user.role,
       },
     });
-
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
@@ -223,7 +228,9 @@ export const createDefaultAdmin = async () => {
       });
 
       await admin.save();
-      console.log("✔ Default Admin Created ➜ Email: admin@trazoo.com | Password: Admin@123");
+      console.log(
+        "✔ Default Admin Created ➜ Email: admin@trazoo.com | Password: Admin@123"
+      );
     }
   } catch (error) {
     console.log("Admin creation error:", error.message);
@@ -257,12 +264,19 @@ export const getAllUsers = async (req, res) => {
 
     const totalUsers = await User.countDocuments(filter);
 
-    // Return users array directly (frontend expects array)
-    res.json(users);
-
+    // Consistent response format with pagination
+    res.json({
+      success: true,
+      users,
+      pagination: {
+        total: totalUsers,
+        page: Number(page),
+        pages: Math.ceil(totalUsers / Number(limit)),
+      },
+    });
   } catch (error) {
     console.error("Get all users error:", error);
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ success: false, message: error.message });
   }
 };
 
@@ -273,11 +287,9 @@ export const getUserById = async (req, res) => {
   try {
     const { id } = req.params;
 
-    const user = await User.findById(id)
-      .select("-password -otp -otpExpires");
+    const user = await User.findById(id).select("-password -otp -otpExpires");
 
-    if (!user)
-      return res.status(404).json({ message: "User not found" });
+    if (!user) return res.status(404).json({ message: "User not found" });
 
     res.json({
       success: true,
@@ -349,5 +361,3 @@ export const getMe = async (req, res) => {
     res.status(500).json({ message: error.message });
   }
 };
-
-

@@ -1,6 +1,6 @@
 import Enquiry from "../models/enquiry.model.js";
 import Product from "../models/product.model.js";
-import sendEmail, { ADMIN_EMAIL } from "../utils/sendEmail.js";
+import sendEmail, { getAdminEmail } from "../utils/sendEmail.js";
 import {
   getIndicativeUnitPrice,
   getCustomizationCost,
@@ -9,8 +9,17 @@ import {
 import csv from "csv-parser";
 import fs from "fs";
 
+const escapeHtml = (value = "") =>
+  String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+
 // ================= EMAIL =================
 const sendUserEmail = async (email, name, enquiry) => {
+  const safeName = escapeHtml(name || "Customer");
   const packageSummaryHtml =
     enquiry?.items?.length > 0
       ? `
@@ -19,24 +28,26 @@ const sendUserEmail = async (email, name, enquiry) => {
           ${enquiry.items
             .map(
               (item) =>
-                `<li>${item.productName}${item.brandingMethod && item.brandingMethod !== "None" ? ` (${item.brandingMethod})` : ""} — Est. ₹${item.lineUnitTotal}/unit</li>`
+                `<li>${escapeHtml(item.productName)}${item.brandingMethod && item.brandingMethod !== "None" ? ` (${escapeHtml(item.brandingMethod)})` : ""} — Est. ₹${item.lineUnitTotal}/unit</li>`
             )
             .join("")}
         </ul>
         <p><strong>Indicative Estimate:</strong> ₹${Number(enquiry.estimatedPerKit || 0).toLocaleString("en-IN")}/kit · Total Est. ₹${Number(enquiry.estimatedTotal || 0).toLocaleString("en-IN")} + GST</p>
-        <p style="font-size:12px;color:#666;"><em>${INDICATIVE_PRICING_DISCLAIMER}</em></p>
+        <p style="font-size:12px;color:#666;"><em>${escapeHtml(INDICATIVE_PRICING_DISCLAIMER)}</em></p>
       `
       : "";
 
-  await sendEmail({
+  return sendEmail({
     to: email,
     subject: "Your Corporate Gifting Enquiry Has Been Received — Trazoo Global",
+    context: "CUSTOMER_CONFIRMATION",
+    meta: { enquiryId: String(enquiry?._id || ""), enquiryType: enquiry?.enquiryType },
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 640px;">
-        <h2 style="color:#DF4607;">Thank you, ${name}!</h2>
+        <h2 style="color:#DF4607;">Thank you, ${safeName}!</h2>
         <p>We have received your corporate gifting requirement. Our sourcing & branding team will reach out within 1 working day.</p>
         ${packageSummaryHtml}
-        ${enquiry?.customBrandRequest ? `<p><strong>Custom Brand / Sourcing Request:</strong> ${enquiry.customBrandRequest}</p>` : ""}
+        ${enquiry?.customBrandRequest ? `<p><strong>Custom Brand / Sourcing Request:</strong> ${escapeHtml(enquiry.customBrandRequest)}</p>` : ""}
         <p style="color:#777;">Team Trazoo Global</p>
       </div>
     `,
@@ -44,6 +55,7 @@ const sendUserEmail = async (email, name, enquiry) => {
 };
 // ================= ADMIN ENQUIRY EMAIL =================
 const sendAdminEnquiryEmail = async (enquiry) => {
+  const adminRecipient = getAdminEmail();
   const adminUrl = `https://trazooglobal.com/admin/lead/${enquiry._id}`;
 
   const packageRows =
@@ -65,8 +77,8 @@ const sendAdminEnquiryEmail = async (enquiry) => {
               .map(
                 (item) => `
                 <tr>
-                  <td style="padding:8px;border:1px solid #ddd;">${item.productName}</td>
-                  <td style="padding:8px;border:1px solid #ddd;">${item.brandingMethod || "None"}</td>
+                  <td style="padding:8px;border:1px solid #ddd;">${escapeHtml(item.productName)}</td>
+                  <td style="padding:8px;border:1px solid #ddd;">${escapeHtml(item.brandingMethod || "None")}</td>
                   <td style="padding:8px;border:1px solid #ddd;text-align:right;">₹${item.indicativeUnitPrice}</td>
                   <td style="padding:8px;border:1px solid #ddd;text-align:right;">₹${item.indicativeBrandingCost}</td>
                   <td style="padding:8px;border:1px solid #ddd;text-align:right;"><strong>₹${item.lineUnitTotal}</strong></td>
@@ -79,15 +91,17 @@ const sendAdminEnquiryEmail = async (enquiry) => {
       `
       : "";
 
-  await sendEmail({
-    to: ADMIN_EMAIL,
+  return sendEmail({
+    to: adminRecipient,
     replyTo: enquiry.email || undefined,
     subject: `🚨 New ${enquiry.enquiryType === "CUSTOM_SOURCING" ? "Custom Sourcing" : enquiry.enquiryType === "GIFT_PACKAGE" ? "Gift Package" : "Website"} Enquiry - ${enquiry.fullName}`,
+    context: "ADMIN_NOTIFICATION",
+    meta: { enquiryId: String(enquiry?._id || ""), enquiryType: enquiry?.enquiryType },
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 700px; margin: auto;">
 
         <h2 style="color:#DF4607;">
-          🚨 New Trazoo Enquiry (${enquiry.enquiryType || "GENERAL"})
+          🚨 New Trazoo Enquiry (${escapeHtml(enquiry.enquiryType || "GENERAL")})
         </h2>
 
         <p>
@@ -99,32 +113,32 @@ const sendAdminEnquiryEmail = async (enquiry) => {
         <h3>Customer Details</h3>
 
         <p>
-          <strong>Name:</strong> ${enquiry.fullName}
+          <strong>Name:</strong> ${escapeHtml(enquiry.fullName)}
         </p>
 
         <p>
-          <strong>Company:</strong> ${enquiry.company || "Not provided"}
+          <strong>Company:</strong> ${escapeHtml(enquiry.company || "Not provided")}
         </p>
 
         <p>
-          <strong>Email:</strong> ${enquiry.email || "Not provided"}
+          <strong>Email:</strong> ${escapeHtml(enquiry.email || "Not provided")}
         </p>
 
         <p>
-          <strong>Phone:</strong> ${enquiry.phone || "Not provided"}
+          <strong>Phone:</strong> ${escapeHtml(enquiry.phone || "Not provided")}
         </p>
 
         <p>
-          <strong>Delivery City / Location:</strong> ${enquiry.deliveryCity || enquiry.location || "Not provided"}
+          <strong>Delivery City / Location:</strong> ${escapeHtml(enquiry.deliveryCity || enquiry.location || "Not provided")}
         </p>
 
         <h3>Requirement</h3>
 
         <p>
-          ${enquiry.requirement || enquiry.lookingFor || "Not provided"}
+          ${escapeHtml(enquiry.requirement || enquiry.lookingFor || "Not provided")}
         </p>
 
-        ${enquiry.occasion ? `<p><strong>Occasion:</strong> ${enquiry.occasion}</p>` : ""}
+        ${enquiry.occasion ? `<p><strong>Occasion:</strong> ${escapeHtml(enquiry.occasion)}</p>` : ""}
 
         <p>
           <strong>Quantity:</strong>
@@ -140,8 +154,8 @@ const sendAdminEnquiryEmail = async (enquiry) => {
           }
         </p>
 
-        ${enquiry.customBrandRequest ? `<p><strong>Custom Brand / Sourcing Request:</strong> ${enquiry.customBrandRequest}</p>` : ""}
-        ${enquiry.notes ? `<p><strong>Notes:</strong> ${enquiry.notes}</p>` : ""}
+        ${enquiry.customBrandRequest ? `<p><strong>Custom Brand / Sourcing Request:</strong> ${escapeHtml(enquiry.customBrandRequest)}</p>` : ""}
+        ${enquiry.notes ? `<p><strong>Notes:</strong> ${escapeHtml(enquiry.notes)}</p>` : ""}
 
         ${packageRows}
 
@@ -362,19 +376,33 @@ export const createEnquiry = async (req, res) => {
           : null,
     });
 
-    // Customer confirmation email
+    // Customer confirmation email (non-blocking)
     if (enquiry.email) {
-      sendUserEmail(enquiry.email, enquiry.fullName, enquiry)
-        .catch((err) =>
-          console.error("Customer email failed:", err.message)
-        );
+      sendUserEmail(enquiry.email, enquiry.fullName, enquiry).catch((err) =>
+        console.error("❌ [Enquiry] Customer confirmation email failed:", {
+          enquiryId: String(enquiry._id),
+          to: enquiry.email,
+          message: err.message,
+          brevoError: err.brevoError || null,
+          smtpError: err.smtpError || null,
+        })
+      );
+    } else {
+      console.info("ℹ️ [Enquiry] Customer confirmation skipped (no email submitted)", {
+        enquiryId: String(enquiry._id),
+      });
     }
 
-    // Admin notification email
-    sendAdminEnquiryEmail(enquiry)
-      .catch((err) =>
-        console.error("Admin enquiry email failed:", err.message)
-      );
+    // Admin notification email (non-blocking)
+    sendAdminEnquiryEmail(enquiry).catch((err) =>
+      console.error("❌ [Enquiry] Admin notification email failed:", {
+        enquiryId: String(enquiry._id),
+        to: getAdminEmail() || null,
+        message: err.message,
+        brevoError: err.brevoError || null,
+        smtpError: err.smtpError || null,
+      })
+    );
 
   } catch (error) {
     console.error("Create enquiry error:", error);
@@ -413,6 +441,9 @@ export const getAllEnquiries = async (req, res) => {
     const limit = parseInt(req.query.limit) || 20;
     const search = req.query.search || "";
     const assigned = req.query.assigned || "";
+    const dateFilter = req.query.dateFilter || "";
+    const startDate = req.query.startDate || "";
+    const endDate = req.query.endDate || "";
 
     const skip = (page - 1) * limit;
     const query = {};
@@ -427,9 +458,53 @@ export const getAllEnquiries = async (req, res) => {
       ];
     }
 
-    // 🔥 THIS IS THE MAIN FIX - Filter by assigned status
+    // 🔥 Filter by assigned status
     if (assigned === "yes") query.assignedTo = { $ne: null };
     if (assigned === "no") query.assignedTo = null;
+
+    // 📅 Date filtering
+    if (dateFilter && dateFilter !== "all") {
+      const now = new Date();
+      let start, end;
+
+      switch (dateFilter) {
+        case "today":
+          start = new Date(now.setHours(0, 0, 0, 0));
+          end = new Date(now.setHours(23, 59, 59, 999));
+          break;
+        case "yesterday":
+          const yesterday = new Date(now);
+          yesterday.setDate(yesterday.getDate() - 1);
+          start = new Date(yesterday.setHours(0, 0, 0, 0));
+          end = new Date(yesterday.setHours(23, 59, 59, 999));
+          break;
+        case "7d":
+          start = new Date(now);
+          start.setDate(start.getDate() - 7);
+          start.setHours(0, 0, 0, 0);
+          end = new Date(now.setHours(23, 59, 59, 999));
+          break;
+        case "30d":
+          start = new Date(now);
+          start.setDate(start.getDate() - 30);
+          start.setHours(0, 0, 0, 0);
+          end = new Date(now.setHours(23, 59, 59, 999));
+          break;
+        case "custom":
+          if (startDate) start = new Date(startDate);
+          if (endDate) {
+            end = new Date(endDate);
+            end.setHours(23, 59, 59, 999);
+          }
+          break;
+      }
+
+      if (start || end) {
+        query.createdAt = {};
+        if (start) query.createdAt.$gte = start;
+        if (end) query.createdAt.$lte = end;
+      }
+    }
 
     const enquiries = await Enquiry.find(query)
       .sort({ createdAt: -1 })
@@ -468,14 +543,38 @@ export const getEnquiryById = async (req, res) => {
   }
 };
 
+// Valid status transitions for Enquiry model
+const VALID_STATUS_TRANSITIONS = {
+  PENDING: ["ACTIVE", "CANCELLED"],
+  ACTIVE: ["CONFIRMED", "CANCELLED", "PENDING"],
+  CONFIRMED: ["COMPLETED", "CANCELLED"],
+  COMPLETED: ["CANCELLED"],
+  CANCELLED: [], // Terminal state
+};
+
 // ================= ASSOCIATE UPDATE =================
 export const updateLeadStatus = async (req, res) => {
   try {
-    const { callStatus, subStatus, finalStatus, comment } = req.body;
+    const { callStatus, subStatus, finalStatus, status, comment } = req.body;
 
     const lead = await Enquiry.findById(req.params.id);
     if (!lead) {
       return res.status(404).json({ success: false, message: "Lead not found" });
+    }
+
+    // Validate status transition if status is being updated
+    if (status && status !== lead.status) {
+      const normalizedStatus = status.toUpperCase();
+      const validNext = VALID_STATUS_TRANSITIONS[lead.status] || [];
+      
+      if (validNext.length > 0 && !validNext.includes(normalizedStatus)) {
+        return res.status(400).json({
+          success: false,
+          message: `Invalid status transition from ${lead.status} to ${normalizedStatus}. Allowed: ${validNext.join(", ")}`,
+        });
+      }
+      
+      lead.status = normalizedStatus;
     }
 
     if (callStatus) lead.callStatus = callStatus;
@@ -579,43 +678,67 @@ export const uploadLeadsCSV = async (req, res) => {
 
     const leads = [];
 
-    fs.createReadStream(req.file.path)
-      .pipe(csv())
-      .on("data", (row) => {
-        const lead = {
-          fullName: row.name?.trim() || "",
-          phone: row.mobile?.trim() || "",
-          email: row.email?.trim().toLowerCase() || "",
-          company: row.company?.trim() || "",
-          location: row.city?.trim() || row.State?.trim() || "",
-          lookingFor: row.category?.trim() || "",
-          leadSource: "SELF",
-          status: "ACTIVE",
-        };
+    await new Promise((resolve, reject) => {
+      fs.createReadStream(req.file.path)
+        .pipe(csv())
+        .on("data", (row) => {
+          const lead = {
+            fullName: row.name?.trim() || "",
+            phone: row.mobile?.trim() || "",
+            email: row.email?.trim().toLowerCase() || "",
+            company: row.company?.trim() || "",
+            location: row.city?.trim() || row.State?.trim() || "",
+            lookingFor: row.category?.trim() || "",
+            leadSource: "SELF",
+            status: "ACTIVE",
+          };
 
-        if (lead.fullName || lead.phone) {
-          leads.push(lead);
-        }
-      })
-      .on("end", async () => {
-        if (leads.length === 0) {
-          fs.unlinkSync(req.file.path);
-          return res.status(400).json({
-            success: false,
-            message: "CSV processed but no usable data found",
-          });
-        }
+          if (lead.fullName || lead.phone) {
+            leads.push(lead);
+          }
+        })
+        .on("end", resolve)
+        .on("error", reject);
+    });
 
-        await Enquiry.insertMany(leads, { ordered: false });
-        fs.unlinkSync(req.file.path);
-
-        res.status(201).json({
-          success: true,
-          message: "CSV uploaded successfully",
-          inserted: leads.length,
-        });
+    if (leads.length === 0) {
+      fs.unlinkSync(req.file.path);
+      return res.status(400).json({
+        success: false,
+        message: "CSV processed but no usable data found",
       });
+    }
+
+    // Use ordered: false to continue on individual errors
+    const result = await Enquiry.insertMany(leads, { ordered: false });
+    
+    // Only delete file after successful insert
+    fs.unlinkSync(req.file.path);
+
+    res.status(201).json({
+      success: true,
+      message: "CSV uploaded successfully",
+      inserted: result.length,
+      requested: leads.length,
+    });
   } catch (error) {
+    // Clean up temp file on error
+    if (req.file?.path && fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
+    console.error("CSV upload error:", error);
+    
+    // Handle bulk write errors (partial failures)
+    if (error.name === "BulkWriteError" && error.writeErrors) {
+      const failedCount = error.writeErrors.length;
+      const successCount = (error.insertedDocs || []).length;
+      return res.status(207).json({
+        success: false,
+        message: `Partial success: ${successCount} inserted, ${failedCount} failed`,
+        inserted: successCount,
+        failed: failedCount,
+        errors: error.writeErrors.map(e => ({ index: e.index, message: e.errmsg })),
+      });
+    }
+
     res.status(500).json({
       success: false,
       message: error.message,

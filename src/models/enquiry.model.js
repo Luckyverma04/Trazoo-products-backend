@@ -271,6 +271,15 @@ const enquirySchema = new mongoose.Schema(
       default: "PENDING",
     },
 
+    // Valid status transitions
+    _validStatusTransitions: {
+      PENDING: ["ACTIVE", "CANCELLED"],
+      ACTIVE: ["CONFIRMED", "CANCELLED", "PENDING"],
+      CONFIRMED: ["COMPLETED", "CANCELLED"],
+      COMPLETED: ["CANCELLED"], // Allow reopening if needed
+      CANCELLED: [], // Terminal state
+    },
+
     finalStatus: {
       type: String,
       enum: [

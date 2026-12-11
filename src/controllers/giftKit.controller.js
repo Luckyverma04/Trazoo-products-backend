@@ -1,5 +1,4 @@
 import Product from "../models/product.model.js";
-import KitEnquiry from "../models/KitEnquiry.model.js";
 import cloudinary from "../config/cloudinary.js";
 import fs from "fs";
 import mongoose from "mongoose";
@@ -58,6 +57,7 @@ export const createProduct = async (req, res) => {
     } = req.body;
 
     if (!ALLOWED_CATEGORIES.includes(category)) {
+      if (req.file?.path && fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
       return res.status(400).json({
         message: `Invalid category. Allowed: ${ALLOWED_CATEGORIES.join(", ")}`,
       });
@@ -69,6 +69,7 @@ export const createProduct = async (req, res) => {
     });
 
     if (existing) {
+      if (req.file?.path && fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
       return res.status(400).json({
         message: "Product already exists in this category",
       });
@@ -121,6 +122,7 @@ export const createProduct = async (req, res) => {
       product,
     });
   } catch (error) {
+    if (req.file?.path && fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
     res.status(500).json({ message: error.message });
   }
 };
@@ -172,10 +174,117 @@ const expandOccasionAliases = (occasions) => {
   return Array.from(expanded);
 };
 
+const CORE_CATEGORY_ORDER = [
+  "Apparel",
+  "Drinkware",
+  "Electronics & Tech",
+  "Stationery",
+  "Wellness",
+  "Travel",
+  "Bags",
+  "Home & Appliances",
+  "Food & Hampers",
+  "Awards & Recognition",
+];
+
+const SECONDARY_CATEGORY_ORDER = ["Event Merchandise", "Packaging"];
+
+// Low-cost packaging/carry items pushed behind flagship SKUs in curated order
+const PACKAGING_SUBCATEGORY_RE =
+  /packaging|mailer|carton|pouch|carry bag|tissue|tube|sleeve/i;
+
+/** Deterministic Mulberry32 PRNG for reproducible per-session/window rotation. */
+const createSeededRng = (seed) => {
+  let state = (Number(seed) || 1) >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+};
+
+/** Fisher-Yates shuffle returning a new array using the supplied RNG. */
+const shuffleWithRng = (list, rng) => {
+  const arr = [...list];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+};
+
+/** Round-robin interleave across an ordered list of category buckets. */
+const interleaveBuckets = (buckets, order) => {
+  const result = [];
+  const cursors = new Map(order.map((cat) => [cat, 0]));
+  let remaining = true;
+
+  while (remaining) {
+    remaining = false;
+    for (const cat of order) {
+      const items = buckets.get(cat);
+      const idx = cursors.get(cat) || 0;
+      if (items && idx < items.length) {
+        result.push(items[idx]);
+        cursors.set(cat, idx + 1);
+        if (idx + 1 < items.length) remaining = true;
+      }
+    }
+  }
+  return result;
+};
+
+/**
+ * Curate default product order: rotate within each category, interleave flagship
+ * gifting categories upfront, and defer Packaging/low-cost mailers after core items.
+ */
+const buildCuratedProductMix = (products, seedInput) => {
+  const rng = createSeededRng(seedInput);
+  const coreBuckets = new Map();
+  const secondaryBuckets = new Map();
+
+  for (const product of products) {
+    const cat = product.category || "Other";
+    const isDeferredPackaging =
+      cat === "Packaging" ||
+      (cat === "Bags" && PACKAGING_SUBCATEGORY_RE.test(product.subCategory || ""));
+    const targetMap =
+      isDeferredPackaging || SECONDARY_CATEGORY_ORDER.includes(cat)
+        ? secondaryBuckets
+        : coreBuckets;
+
+    if (!targetMap.has(cat)) targetMap.set(cat, []);
+    targetMap.get(cat).push(product);
+  }
+
+  for (const [cat, items] of coreBuckets.entries()) {
+    coreBuckets.set(cat, shuffleWithRng(items, rng));
+  }
+  for (const [cat, items] of secondaryBuckets.entries()) {
+    secondaryBuckets.set(cat, shuffleWithRng(items, rng));
+  }
+
+  const extraCoreCats = [...coreBuckets.keys()].filter(
+    (cat) => !CORE_CATEGORY_ORDER.includes(cat)
+  );
+  const coreOrder = [...CORE_CATEGORY_ORDER, ...extraCoreCats];
+
+  const extraSecondaryCats = [...secondaryBuckets.keys()].filter(
+    (cat) => !SECONDARY_CATEGORY_ORDER.includes(cat)
+  );
+  const secondaryOrder = [...SECONDARY_CATEGORY_ORDER, ...extraSecondaryCats];
+
+  return [
+    ...interleaveBuckets(coreBuckets, coreOrder),
+    ...interleaveBuckets(secondaryBuckets, secondaryOrder),
+  ];
+};
+
 // ✅ Get Active Products Only (Frontend - supports search & B2B filters)
 export const getActiveProducts = async (req, res) => {
   try {
-    const { q, budget, minPrice, maxPrice, moq, sort } = req.query;
+    const { q, budget, minPrice, maxPrice, moq, sort, seed } = req.query;
     const categories = parseMultiParam(req.query.category);
     const occasions = expandOccasionAliases([
       ...parseMultiParam(req.query.occasion),
@@ -262,13 +371,30 @@ export const getActiveProducts = async (req, res) => {
       }
     }
 
-    let sortObj = { minUnitPrice: 1, createdAt: -1 };
-    if (sort === "price_desc") sortObj = { minUnitPrice: -1, createdAt: -1 };
-    else if (sort === "moq_asc") sortObj = { minMoq: 1, minUnitPrice: 1 };
-    else if (sort === "newest") sortObj = { createdAt: -1 };
+    const sortMode = String(sort || "curated").trim().toLowerCase();
 
-    const products = await Product.find(filter).sort(sortObj);
-    res.json(products);
+    if (sortMode === "price_asc" || sortMode === "price_desc" || sortMode === "moq_asc" || sortMode === "newest") {
+      let sortObj = { minUnitPrice: 1, createdAt: -1 };
+      if (sortMode === "price_desc") sortObj = { minUnitPrice: -1, createdAt: -1 };
+      else if (sortMode === "moq_asc") sortObj = { minMoq: 1, minUnitPrice: 1 };
+      else if (sortMode === "newest") sortObj = { createdAt: -1 };
+
+      const products = await Product.find(filter).sort(sortObj);
+      return res.json(products);
+    }
+
+    // Default ("curated", "featured") or "shuffle": rotate within categories & interleave core first
+    const rawProducts = await Product.find(filter).sort({ createdAt: 1, _id: 1 });
+    const parsedSeed = Number(seed);
+    const effectiveSeed =
+      sortMode === "shuffle"
+        ? Date.now() ^ Math.floor(Math.random() * 1e9)
+        : Number.isFinite(parsedSeed) && parsedSeed > 0
+        ? parsedSeed
+        : Math.floor(Date.now() / (30 * 60 * 1000)) + 1;
+
+    const curated = buildCuratedProductMix(rawProducts, effectiveSeed);
+    res.json(curated);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
@@ -352,6 +478,7 @@ export const uploadBrandLogo = async (req, res) => {
       logoUrl: result.secure_url,
     });
   } catch (error) {
+    if (req.file?.path && fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
     res.status(500).json({ message: error.message });
   }
 };
@@ -482,43 +609,14 @@ export const toggleProductStatus = async (req, res) => {
   }
 };
 
-// ✅ Submit Final Kit Enquiry
-export const createKitEnquiry = async (req, res) => {
+// ✅ Delete Product
+export const deleteProduct = async (req, res) => {
   try {
-    const {
-      name,
-      email,
-      phone,
-      budget,
-      quantity,
-      selectedProducts,
-      brandLogo,
-      perKitPrice,
-      totalPrice,
-    } = req.body;
-
-    if (quantity < 20) {
-      return res
-        .status(400)
-        .json({ message: "Minimum order quantity is 20" });
+    const product = await Product.findByIdAndDelete(req.params.id);
+    if (!product) {
+      return res.status(404).json({ message: "Product not found" });
     }
-
-    const enquiry = await KitEnquiry.create({
-      name,
-      email,
-      phone,
-      budget,
-      quantity,
-      selectedProducts,
-      brandLogo,
-      perKitPrice,
-      totalPrice,
-    });
-
-    res.status(201).json({
-      success: true,
-      enquiry,
-    });
+    res.json({ success: true, message: "Product deleted successfully" });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }

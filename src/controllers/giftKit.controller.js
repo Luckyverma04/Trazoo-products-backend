@@ -373,9 +373,12 @@ export const getActiveProducts = async (req, res) => {
 
     const sortMode = String(sort || "curated").trim().toLowerCase();
 
-    // Pagination params (default: page=1, limit=60, max=120)
+    // Pagination params:
+    // - page=1, limit=20 (default on first load)
+    // - subsequent "Load more": limit=10
+    // - max limit=60, overall catalog cap ~60
     const pageNum = Math.max(1, parseInt(page) || 1);
-    const limitNum = Math.min(120, Math.max(1, parseInt(limit) || 60));
+    const limitNum = Math.min(60, Math.max(1, parseInt(limit) || (pageNum === 1 ? 20 : 10)));
     const skip = (pageNum - 1) * limitNum;
 
     // Projection for lean queries (only fields needed by ProductRange/ProductCard)
@@ -398,21 +401,40 @@ export const getActiveProducts = async (req, res) => {
       slug: 1,
     };
 
+    // Cap the overall matching set to ~60 items for a single catalog session
+    const MAX_OVERALL_RESULTS = 60;
+
     if (sortMode === "price_asc" || sortMode === "price_desc" || sortMode === "moq_asc" || sortMode === "newest") {
       let sortObj = { minUnitPrice: 1, createdAt: -1 };
       if (sortMode === "price_desc") sortObj = { minUnitPrice: -1, createdAt: -1 };
       else if (sortMode === "moq_asc") sortObj = { minMoq: 1, minUnitPrice: 1 };
       else if (sortMode === "newest") sortObj = { createdAt: -1 };
 
-      const [products, total] = await Promise.all([
-        Product.find(filter, projection).sort(sortObj).skip(skip).limit(limitNum).lean(),
+      // Fetch up to MAX_OVERALL_RESULTS to compute total, then paginate
+      const [allProducts, total] = await Promise.all([
+        Product.find(filter, projection).sort(sortObj).limit(MAX_OVERALL_RESULTS).lean(),
         Product.countDocuments(filter),
       ]);
-      return res.json({ products, total, page: pageNum, limit: limitNum, totalPages: Math.ceil(total / limitNum) });
+
+      // Cap total to MAX_OVERALL_RESULTS for pagination purposes
+      const cappedTotal = Math.min(total, MAX_OVERALL_RESULTS);
+      const paginated = allProducts.slice(skip, skip + limitNum);
+      const totalPages = Math.ceil(cappedTotal / limitNum);
+      const hasMore = pageNum < totalPages;
+
+      return res.json({
+        products: paginated,
+        total: cappedTotal,
+        page: pageNum,
+        limit: limitNum,
+        totalPages,
+        hasMore,
+      });
     }
 
     // Default ("curated", "featured") or "shuffle": rotate within categories & interleave core first
-    const rawProducts = await Product.find(filter, projection).sort({ createdAt: 1, _id: 1 }).lean();
+    // Use the same seed across pages for consistent ordering
+    const rawProducts = await Product.find(filter, projection).sort({ createdAt: 1, _id: 1 }).limit(MAX_OVERALL_RESULTS).lean();
     const total = rawProducts.length;
     const parsedSeed = Number(seed);
     const effectiveSeed =
@@ -423,9 +445,20 @@ export const getActiveProducts = async (req, res) => {
         : Math.floor(Date.now() / (30 * 60 * 1000)) + 1;
 
     const curated = buildCuratedProductMix(rawProducts, effectiveSeed);
-    // Apply pagination to curated results
+    // Apply pagination to curated results (already capped at MAX_OVERALL_RESULTS)
     const paginated = curated.slice(skip, skip + limitNum);
-    res.json({ products: paginated, total, page: pageNum, limit: limitNum, totalPages: Math.ceil(total / limitNum) });
+    const cappedTotal = Math.min(total, MAX_OVERALL_RESULTS);
+    const totalPages = Math.ceil(cappedTotal / limitNum);
+    const hasMore = pageNum < totalPages;
+
+    res.json({
+      products: paginated,
+      total: cappedTotal,
+      page: pageNum,
+      limit: limitNum,
+      totalPages,
+      hasMore,
+    });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }

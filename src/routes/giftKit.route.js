@@ -3,8 +3,10 @@ import {
   createProduct,
   getAllProducts,
   getActiveProducts,        // ✅ NEW - for product page
+  getProductByIdOrSlug,
   updateProduct,
   toggleProductStatus,
+  deleteProduct,            // ✅ NEW - delete product
   getKitSuggestions,
   calculateKitPrice,
 } from "../controllers/giftKit.controller.js";
@@ -27,8 +29,10 @@ const router = express.Router();
 router.post("/products", protect, isAdmin, uploadProductImage, createProduct);
 router.get("/products", getAllProducts);                    // ✅ Admin sees all (active + inactive)
 router.get("/products/active", getActiveProducts);          // ✅ NEW - Frontend product page
+router.get("/products/:idOrSlug", getProductByIdOrSlug);    // ✅ Single product lookup
 router.put("/products/:id", protect, isAdmin, uploadProductImage, updateProduct);
 router.patch("/products/:id/toggle", protect, isAdmin, toggleProductStatus);
+router.delete("/products/:id", protect, isAdmin, deleteProduct);  // ✅ NEW - Delete product
 
 /* ========= KIT TOOL ========= */
 router.get("/kit/suggestions", getKitSuggestions);

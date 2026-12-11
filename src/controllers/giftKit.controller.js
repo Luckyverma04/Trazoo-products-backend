@@ -1,7 +1,11 @@
 import Product from "../models/product.model.js";
-import KitEnquiry from "../models/KitEnquiry.model.js";
 import cloudinary from "../config/cloudinary.js";
 import fs from "fs";
+import mongoose from "mongoose";
+import {
+  getIndicativeUnitPrice,
+  getCustomizationCost,
+} from "../utils/pricing.js";
 
 /* =======================
    CONSTANTS - UPDATED TO MATCH FRONTEND
@@ -12,6 +16,7 @@ const ALLOWED_CATEGORIES = [
   "Stationery",
   "Bags",
   "Electronics & Tech",
+  "Home & Appliances",
   "Travel",
   "Wellness",
   "Food & Hampers",
@@ -30,18 +35,29 @@ export const createProduct = async (req, res) => {
     const {
       name,
       description,
+      shortDescription,
       category,
+      subCategory,
+      brand,
       unitPrice,
       brandingPrice,
       minOrderQty,
+      moq,
       customBrandingMOQ,
       brandingSupported,
       budgetTags,
-      spec,           // ✅ NEW - OPTIONAL
-      useCases,       // ✅ NEW - OPTIONAL
+      occasionTags,
+      dispatchSla,
+      pricingTiers,
+      customizationMethods,
+      hsnCode,
+      gstRate,
+      spec,
+      useCases,
     } = req.body;
 
     if (!ALLOWED_CATEGORIES.includes(category)) {
+      if (req.file?.path && fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
       return res.status(400).json({
         message: `Invalid category. Allowed: ${ALLOWED_CATEGORIES.join(", ")}`,
       });
@@ -53,6 +69,7 @@ export const createProduct = async (req, res) => {
     });
 
     if (existing) {
+      if (req.file?.path && fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
       return res.status(400).json({
         message: "Product already exists in this category",
       });
@@ -68,19 +85,35 @@ export const createProduct = async (req, res) => {
 
     fs.unlinkSync(req.file.path);
 
+    const parseJsonField = (val, fallback) => {
+      if (val === undefined || val === null || val === "") return fallback;
+      if (typeof val !== "string") return val;
+      return JSON.parse(val);
+    };
+
     const product = await Product.create({
       name: name.trim(),
-      description,
+      description: description || shortDescription || "",
+      shortDescription: shortDescription || description || "",
       category,
-      unitPrice,
-      brandingPrice,
-      minOrderQty,
-      customBrandingMOQ,
-      brandingSupported,
-      budgetTags: budgetTags ? JSON.parse(budgetTags).map(Number) : [],
+      subCategory: subCategory || "",
+      brand: brand || "Multiple Brands Available",
+      unitPrice: unitPrice !== undefined && unitPrice !== "" ? Number(unitPrice) : 0,
+      brandingPrice: brandingPrice !== undefined && brandingPrice !== "" ? Number(brandingPrice) : 0,
+      moq: moq ? Number(moq) : minOrderQty ? Number(minOrderQty) : 25,
+      minOrderQty: minOrderQty ? Number(minOrderQty) : moq ? Number(moq) : 25,
+      customBrandingMOQ: customBrandingMOQ ? Number(customBrandingMOQ) : null,
+      brandingSupported: brandingSupported !== undefined ? brandingSupported : true,
+      budgetTags: parseJsonField(budgetTags, []).map(Number),
+      occasionTags: parseJsonField(occasionTags, []),
+      dispatchSla: dispatchSla || "3–5 days",
+      pricingTiers: parseJsonField(pricingTiers, []),
+      customizationMethods: parseJsonField(customizationMethods, []),
+      hsnCode: hsnCode || "",
+      gstRate: gstRate !== undefined && gstRate !== "" ? Number(gstRate) : 18,
       images: [result.secure_url],
-      spec: spec || null,                    // ✅ OPTIONAL
-      useCases: useCases ? JSON.parse(useCases) : [],  // ✅ OPTIONAL
+      spec: spec || null,
+      useCases: parseJsonField(useCases, []),
       isActive: true,
     });
 
@@ -89,6 +122,7 @@ export const createProduct = async (req, res) => {
       product,
     });
   } catch (error) {
+    if (req.file?.path && fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
     res.status(500).json({ message: error.message });
   }
 };
@@ -106,13 +140,280 @@ export const getAllProducts = async (req, res) => {
   }
 };
 
-// ✅ Get Active Products Only (Frontend - for product page)
+// Helper to parse multi-value query params (?category=A&category=B or ?category=A,B)
+const parseMultiParam = (raw) => {
+  if (!raw) return [];
+  const arr = Array.isArray(raw) ? raw : [raw];
+  return arr
+    .flatMap((item) => String(item).split(","))
+    .map((item) => item.trim())
+    .filter(Boolean);
+};
+
+// Expand footer/alias occasion terms so both legacy links and new tags match
+const expandOccasionAliases = (occasions) => {
+  const aliasMap = {
+    festive: ["Festive", "Diwali", "New Year", "Festive & Diwali"],
+    diwali: ["Diwali", "Festive", "Festive & Diwali"],
+    "festive & diwali": ["Festive & Diwali", "Diwali", "Festive"],
+    "client gifting": ["Client Gift", "Client gifting"],
+    "client gift": ["Client Gift", "Client gifting"],
+    institutional: ["Institutional", "Institutional Gifting"],
+    "institutional gifting": ["Institutional", "Institutional Gifting"],
+  };
+
+  const expanded = new Set();
+  for (const occ of occasions) {
+    const mapped = aliasMap[occ.toLowerCase()];
+    if (mapped) {
+      mapped.forEach((m) => expanded.add(m));
+    } else {
+      expanded.add(occ);
+    }
+  }
+  return Array.from(expanded);
+};
+
+const CORE_CATEGORY_ORDER = [
+  "Apparel",
+  "Drinkware",
+  "Electronics & Tech",
+  "Stationery",
+  "Wellness",
+  "Travel",
+  "Bags",
+  "Home & Appliances",
+  "Food & Hampers",
+  "Awards & Recognition",
+];
+
+const SECONDARY_CATEGORY_ORDER = ["Event Merchandise", "Packaging"];
+
+// Low-cost packaging/carry items pushed behind flagship SKUs in curated order
+const PACKAGING_SUBCATEGORY_RE =
+  /packaging|mailer|carton|pouch|carry bag|tissue|tube|sleeve/i;
+
+/** Deterministic Mulberry32 PRNG for reproducible per-session/window rotation. */
+const createSeededRng = (seed) => {
+  let state = (Number(seed) || 1) >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+};
+
+/** Fisher-Yates shuffle returning a new array using the supplied RNG. */
+const shuffleWithRng = (list, rng) => {
+  const arr = [...list];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+};
+
+/** Round-robin interleave across an ordered list of category buckets. */
+const interleaveBuckets = (buckets, order) => {
+  const result = [];
+  const cursors = new Map(order.map((cat) => [cat, 0]));
+  let remaining = true;
+
+  while (remaining) {
+    remaining = false;
+    for (const cat of order) {
+      const items = buckets.get(cat);
+      const idx = cursors.get(cat) || 0;
+      if (items && idx < items.length) {
+        result.push(items[idx]);
+        cursors.set(cat, idx + 1);
+        if (idx + 1 < items.length) remaining = true;
+      }
+    }
+  }
+  return result;
+};
+
+/**
+ * Curate default product order: rotate within each category, interleave flagship
+ * gifting categories upfront, and defer Packaging/low-cost mailers after core items.
+ */
+const buildCuratedProductMix = (products, seedInput) => {
+  const rng = createSeededRng(seedInput);
+  const coreBuckets = new Map();
+  const secondaryBuckets = new Map();
+
+  for (const product of products) {
+    const cat = product.category || "Other";
+    const isDeferredPackaging =
+      cat === "Packaging" ||
+      (cat === "Bags" && PACKAGING_SUBCATEGORY_RE.test(product.subCategory || ""));
+    const targetMap =
+      isDeferredPackaging || SECONDARY_CATEGORY_ORDER.includes(cat)
+        ? secondaryBuckets
+        : coreBuckets;
+
+    if (!targetMap.has(cat)) targetMap.set(cat, []);
+    targetMap.get(cat).push(product);
+  }
+
+  for (const [cat, items] of coreBuckets.entries()) {
+    coreBuckets.set(cat, shuffleWithRng(items, rng));
+  }
+  for (const [cat, items] of secondaryBuckets.entries()) {
+    secondaryBuckets.set(cat, shuffleWithRng(items, rng));
+  }
+
+  const extraCoreCats = [...coreBuckets.keys()].filter(
+    (cat) => !CORE_CATEGORY_ORDER.includes(cat)
+  );
+  const coreOrder = [...CORE_CATEGORY_ORDER, ...extraCoreCats];
+
+  const extraSecondaryCats = [...secondaryBuckets.keys()].filter(
+    (cat) => !SECONDARY_CATEGORY_ORDER.includes(cat)
+  );
+  const secondaryOrder = [...SECONDARY_CATEGORY_ORDER, ...extraSecondaryCats];
+
+  return [
+    ...interleaveBuckets(coreBuckets, coreOrder),
+    ...interleaveBuckets(secondaryBuckets, secondaryOrder),
+  ];
+};
+
+// ✅ Get Active Products Only (Frontend - supports search & B2B filters)
 export const getActiveProducts = async (req, res) => {
   try {
-    const products = await Product.find({ isActive: true }).sort({
-      createdAt: -1,
-    });
-    res.json(products);
+    const { q, budget, minPrice, maxPrice, moq, sort, seed } = req.query;
+    const categories = parseMultiParam(req.query.category);
+    const occasions = expandOccasionAliases([
+      ...parseMultiParam(req.query.occasion),
+      ...parseMultiParam(req.query.bestFor),
+    ]);
+
+    const filter = { isActive: true };
+
+    if (categories.length > 0) {
+      filter.category = { $in: categories };
+    }
+
+    if (occasions.length > 0) {
+      filter.$and = filter.$and || [];
+      filter.$and.push({
+        $or: [
+          { occasionTags: { $in: occasions } },
+          { useCases: { $in: occasions } },
+        ],
+      });
+    }
+
+    // Standard MongoDB regex search across core product metadata
+    if (q && String(q).trim()) {
+      const escaped = String(q)
+        .trim()
+        .replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const regex = new RegExp(escaped, "i");
+      filter.$and = filter.$and || [];
+      filter.$and.push({
+        $or: [
+          { name: regex },
+          { shortDescription: regex },
+          { description: regex },
+          { category: regex },
+          { subCategory: regex },
+          { brand: regex },
+          { occasionTags: regex },
+        ],
+      });
+    }
+
+    // Budget range filter on denormalized minUnitPrice
+    const budgetBands = parseMultiParam(budget);
+    const priceConditions = [];
+
+    for (const band of budgetBands) {
+      if (band === "under-500") {
+        priceConditions.push({ minUnitPrice: { $lte: 499 } });
+      } else if (band === "500-1500") {
+        priceConditions.push({ minUnitPrice: { $gte: 500, $lte: 1500 } });
+      } else if (band === "1500-3000") {
+        priceConditions.push({ minUnitPrice: { $gte: 1501, $lte: 3000 } });
+      } else if (band === "3000-plus") {
+        priceConditions.push({ minUnitPrice: { $gte: 3001 } });
+      } else if (band === "500-1000") {
+        priceConditions.push({ minUnitPrice: { $gte: 500, $lte: 1000 } });
+      } else if (band === "1000-2500") {
+        priceConditions.push({ minUnitPrice: { $gte: 1001, $lte: 2500 } });
+      } else if (band === "2500-plus") {
+        priceConditions.push({ minUnitPrice: { $gte: 2501 } });
+      }
+    }
+
+    if (minPrice !== undefined || maxPrice !== undefined) {
+      const range = {};
+      if (minPrice !== undefined && minPrice !== "") range.$gte = Number(minPrice);
+      if (maxPrice !== undefined && maxPrice !== "") range.$lte = Number(maxPrice);
+      if (Object.keys(range).length > 0) {
+        priceConditions.push({ minUnitPrice: range });
+      }
+    }
+
+    if (priceConditions.length > 0) {
+      filter.$and = filter.$and || [];
+      filter.$and.push({ $or: priceConditions });
+    }
+
+    // MOQ filter (e.g. moq=25 returns products with minMoq <= 25)
+    if (moq !== undefined && moq !== "") {
+      const maxMoq = Number(moq);
+      if (Number.isFinite(maxMoq) && maxMoq > 0) {
+        filter.minMoq = { $lte: maxMoq };
+      }
+    }
+
+    const sortMode = String(sort || "curated").trim().toLowerCase();
+
+    if (sortMode === "price_asc" || sortMode === "price_desc" || sortMode === "moq_asc" || sortMode === "newest") {
+      let sortObj = { minUnitPrice: 1, createdAt: -1 };
+      if (sortMode === "price_desc") sortObj = { minUnitPrice: -1, createdAt: -1 };
+      else if (sortMode === "moq_asc") sortObj = { minMoq: 1, minUnitPrice: 1 };
+      else if (sortMode === "newest") sortObj = { createdAt: -1 };
+
+      const products = await Product.find(filter).sort(sortObj);
+      return res.json(products);
+    }
+
+    // Default ("curated", "featured") or "shuffle": rotate within categories & interleave core first
+    const rawProducts = await Product.find(filter).sort({ createdAt: 1, _id: 1 });
+    const parsedSeed = Number(seed);
+    const effectiveSeed =
+      sortMode === "shuffle"
+        ? Date.now() ^ Math.floor(Math.random() * 1e9)
+        : Number.isFinite(parsedSeed) && parsedSeed > 0
+        ? parsedSeed
+        : Math.floor(Date.now() / (30 * 60 * 1000)) + 1;
+
+    const curated = buildCuratedProductMix(rawProducts, effectiveSeed);
+    res.json(curated);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// ✅ Get Single Active Product by ID or Slug
+export const getProductByIdOrSlug = async (req, res) => {
+  try {
+    const { idOrSlug } = req.params;
+    const query = mongoose.Types.ObjectId.isValid(idOrSlug)
+      ? { _id: idOrSlug, isActive: true }
+      : { slug: idOrSlug, isActive: true };
+
+    const product = await Product.findOne(query);
+    if (!product) {
+      return res.status(404).json({ message: "Product not found" });
+    }
+
+    res.json(product);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
@@ -177,6 +478,7 @@ export const uploadBrandLogo = async (req, res) => {
       logoUrl: result.secure_url,
     });
   } catch (error) {
+    if (req.file?.path && fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
     res.status(500).json({ message: error.message });
   }
 };
@@ -185,16 +487,34 @@ export const uploadBrandLogo = async (req, res) => {
 // ✅ Update Product - COMPLETE VERSION WITH IMAGE HANDLING
 export const updateProduct = async (req, res) => {
   try {
+    const product = await Product.findById(req.params.id);
+    if (!product) {
+      if (req.file?.path && fs.existsSync(req.file.path)) {
+        fs.unlinkSync(req.file.path);
+      }
+      return res.status(404).json({ message: "Product not found" });
+    }
+
     const {
       name,
       description,
+      shortDescription,
       category,
+      subCategory,
+      brand,
       unitPrice,
       brandingPrice,
       minOrderQty,
+      moq,
       customBrandingMOQ,
       brandingSupported,
       budgetTags,
+      occasionTags,
+      dispatchSla,
+      pricingTiers,
+      customizationMethods,
+      hsnCode,
+      gstRate,
       spec,
       useCases,
     } = req.body;
@@ -206,24 +526,38 @@ export const updateProduct = async (req, res) => {
       });
     }
 
-    // Build update object
-    const updateData = {};
+    const parseJsonField = (val) =>
+      typeof val === "string" ? JSON.parse(val) : val;
 
-    if (name) updateData.name = name.trim();
-    if (description) updateData.description = description;
-    if (category) updateData.category = category;
-    if (unitPrice) updateData.unitPrice = unitPrice;
-    if (brandingPrice !== undefined) updateData.brandingPrice = brandingPrice;
-    if (minOrderQty) updateData.minOrderQty = minOrderQty;
-    if (customBrandingMOQ !== undefined) updateData.customBrandingMOQ = customBrandingMOQ;
-    if (brandingSupported !== undefined) updateData.brandingSupported = brandingSupported;
-    if (spec !== undefined) updateData.spec = spec;
-    if (useCases) updateData.useCases = JSON.parse(useCases);
+    if (name) product.name = name.trim();
+    if (description !== undefined) product.description = description;
+    if (shortDescription !== undefined) product.shortDescription = shortDescription;
+    if (category) product.category = category;
+    if (subCategory !== undefined) product.subCategory = subCategory;
+    if (brand !== undefined) product.brand = brand;
+    if (unitPrice !== undefined && unitPrice !== "") product.unitPrice = Number(unitPrice);
+    if (brandingPrice !== undefined && brandingPrice !== "") product.brandingPrice = Number(brandingPrice);
+    if (moq !== undefined && moq !== "") product.moq = Number(moq);
+    if (minOrderQty !== undefined && minOrderQty !== "") product.minOrderQty = Number(minOrderQty);
+    if (customBrandingMOQ !== undefined) {
+      product.customBrandingMOQ = customBrandingMOQ ? Number(customBrandingMOQ) : null;
+    }
+    if (brandingSupported !== undefined) product.brandingSupported = brandingSupported;
+    if (dispatchSla !== undefined) product.dispatchSla = dispatchSla;
+    if (hsnCode !== undefined) product.hsnCode = hsnCode;
+    if (gstRate !== undefined && gstRate !== "") product.gstRate = Number(gstRate);
+    if (spec !== undefined) product.spec = spec;
+    if (useCases) product.useCases = parseJsonField(useCases);
+    if (occasionTags) product.occasionTags = parseJsonField(occasionTags);
+    if (pricingTiers) product.pricingTiers = parseJsonField(pricingTiers);
+    if (customizationMethods) {
+      product.customizationMethods = parseJsonField(customizationMethods);
+    }
 
     // ✅ Parse budgetTags properly
     if (budgetTags) {
       try {
-        updateData.budgetTags = JSON.parse(budgetTags).map(Number);
+        product.budgetTags = parseJsonField(budgetTags).map(Number);
       } catch (e) {
         return res.status(400).json({ message: "Invalid budgetTags format" });
       }
@@ -235,11 +569,9 @@ export const updateProduct = async (req, res) => {
         const result = await cloudinary.uploader.upload(req.file.path, {
           folder: "products",
         });
-        updateData.images = [result.secure_url];
-        // Delete temp file
+        product.images = [result.secure_url];
         fs.unlinkSync(req.file.path);
       } catch (uploadError) {
-        // Clean up temp file on error
         if (req.file.path && fs.existsSync(req.file.path)) {
           fs.unlinkSync(req.file.path);
         }
@@ -247,16 +579,8 @@ export const updateProduct = async (req, res) => {
       }
     }
 
-    // ✅ Update product in database
-    const product = await Product.findByIdAndUpdate(
-      req.params.id,
-      updateData,
-      { new: true, runValidators: true }
-    );
-
-    if (!product) {
-      return res.status(404).json({ message: "Product not found" });
-    }
+    // Save triggers pre('save') to recompute minUnitPrice & minMoq
+    await product.save();
 
     res.json({
       success: true,
@@ -264,7 +588,6 @@ export const updateProduct = async (req, res) => {
       product,
     });
   } catch (error) {
-    // Clean up temp file if exists
     if (req.file && req.file.path && fs.existsSync(req.file.path)) {
       fs.unlinkSync(req.file.path);
     }
@@ -286,43 +609,14 @@ export const toggleProductStatus = async (req, res) => {
   }
 };
 
-// ✅ Submit Final Kit Enquiry
-export const createKitEnquiry = async (req, res) => {
+// ✅ Delete Product
+export const deleteProduct = async (req, res) => {
   try {
-    const {
-      name,
-      email,
-      phone,
-      budget,
-      quantity,
-      selectedProducts,
-      brandLogo,
-      perKitPrice,
-      totalPrice,
-    } = req.body;
-
-    if (quantity < 20) {
-      return res
-        .status(400)
-        .json({ message: "Minimum order quantity is 20" });
+    const product = await Product.findByIdAndDelete(req.params.id);
+    if (!product) {
+      return res.status(404).json({ message: "Product not found" });
     }
-
-    const enquiry = await KitEnquiry.create({
-      name,
-      email,
-      phone,
-      budget,
-      quantity,
-      selectedProducts,
-      brandLogo,
-      perKitPrice,
-      totalPrice,
-    });
-
-    res.status(201).json({
-      success: true,
-      enquiry,
-    });
+    res.json({ success: true, message: "Product deleted successfully" });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
@@ -363,6 +657,7 @@ export const getKitSuggestions = async (req, res) => {
       drinkware: [],
       bags: [],
       electronics: [],
+      appliances: [],
       travel: [],
       wellness: [],
       food: [],
@@ -386,6 +681,9 @@ export const getKitSuggestions = async (req, res) => {
           break;
         case "Electronics & Tech":
           categories.electronics.push(product);
+          break;
+        case "Home & Appliances":
+          categories.appliances.push(product);
           break;
         case "Travel":
           categories.travel.push(product);
@@ -459,11 +757,11 @@ export const calculateKitPrice = async (req, res) => {
         });
       }
 
-      let itemPrice = product.unitPrice;
+      let itemPrice = getIndicativeUnitPrice(product, quantity);
 
-      if (item.brandingType === "logo" && product.brandingSupported) {
-        itemPrice += product.brandingPrice || 0;
-      }
+      const methodToUse =
+        item.brandingMethod || (item.brandingType === "logo" ? "logo" : "");
+      itemPrice += getCustomizationCost(product, methodToUse);
 
       perKitPrice += itemPrice;
 

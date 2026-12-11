@@ -57,7 +57,7 @@ export const createKitEnquiry = async (req, res) => {
       totalPrice,
       gstApplicable: true,
       requestType: "kit",
-      status: "new",
+      status: "NEW",
       history: [{ action: "Enquiry created", comment: "Submitted via kit builder" }],
     });
 
@@ -207,7 +207,7 @@ export const createCustomizationEnquiry = async (req, res) => {
       brandLogo,
       referenceImage,
       requestType: "customization",
-      status: "new",
+      status: "NEW",
       history: [{ action: "Enquiry created", comment: "Submitted via customization page" }],
     });
 
@@ -259,26 +259,105 @@ export const createCustomizationEnquiry = async (req, res) => {
 
 /* ================================================
    GET ALL KIT ENQUIRIES  —  GET /kit-enquiry
-   (unchanged, optional ?requestType=kit|customization filter added)
+   Supports pagination, search, and filtering
 ================================================ */
 export const getAllKitEnquiries = async (req, res) => {
   try {
-    const { requestType } = req.query;
-    const query = requestType ? { requestType } : {};
+    const { 
+      requestType, 
+      page = 1, 
+      limit = 20, 
+      search = "",
+      status = "",
+      dateFilter = "",
+      startDate = "",
+      endDate = ""
+    } = req.query;
+    
+    const query = {};
+    if (requestType) query.requestType = requestType;
+    if (status) query.status = status.toUpperCase();
+    
+    if (search) {
+      query.$or = [
+        { name: { $regex: search, $options: "i" } },
+        { email: { $regex: search, $options: "i" } },
+        { phone: { $regex: search, $options: "i" } },
+      ];
+    }
 
-    const enquiries = await KitEnquiry.find(query)
-      .populate("selectedProducts.productId")
-      .sort({ createdAt: -1 });
+    // 📅 Date filtering
+    if (dateFilter && dateFilter !== "all") {
+      const now = new Date();
+      let start, end;
 
-    res.json(enquiries);
+      switch (dateFilter) {
+        case "today":
+          start = new Date(now.setHours(0, 0, 0, 0));
+          end = new Date(now.setHours(23, 59, 59, 999));
+          break;
+        case "yesterday":
+          const yesterday = new Date(now);
+          yesterday.setDate(yesterday.getDate() - 1);
+          start = new Date(yesterday.setHours(0, 0, 0, 0));
+          end = new Date(yesterday.setHours(23, 59, 59, 999));
+          break;
+        case "7d":
+          start = new Date(now);
+          start.setDate(start.getDate() - 7);
+          start.setHours(0, 0, 0, 0);
+          end = new Date(now.setHours(23, 59, 59, 999));
+          break;
+        case "30d":
+          start = new Date(now);
+          start.setDate(start.getDate() - 30);
+          start.setHours(0, 0, 0, 0);
+          end = new Date(now.setHours(23, 59, 59, 999));
+          break;
+        case "custom":
+          if (startDate) start = new Date(startDate);
+          if (endDate) {
+            end = new Date(endDate);
+            end.setHours(23, 59, 59, 999);
+          }
+          break;
+      }
+
+      if (start || end) {
+        query.createdAt = {};
+        if (start) query.createdAt.$gte = start;
+        if (end) query.createdAt.$lte = end;
+      }
+    }
+
+    const skip = (parseInt(page) - 1) * parseInt(limit);
+    
+    const [enquiries, total] = await Promise.all([
+      KitEnquiry.find(query)
+        .populate("selectedProducts.productId")
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(parseInt(limit))
+        .lean(),
+      KitEnquiry.countDocuments(query)
+    ]);
+
+    res.json({
+      success: true,
+      enquiries,
+      pagination: {
+        total,
+        page: parseInt(page),
+        pages: Math.ceil(total / parseInt(limit)),
+      },
+    });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ success: false, message: error.message });
   }
 };
 
 /* ================================================
    GET SINGLE KIT ENQUIRY  —  GET /kit-enquiry/:id
-   (unchanged)
 ================================================ */
 export const getKitEnquiryById = async (req, res) => {
   try {
@@ -286,12 +365,12 @@ export const getKitEnquiryById = async (req, res) => {
       .populate("selectedProducts.productId");
 
     if (!enquiry) {
-      return res.status(404).json({ message: "Enquiry not found" });
+      return res.status(404).json({ success: false, message: "Enquiry not found" });
     }
 
-    res.json(enquiry);
+    res.json({ success: true, enquiry });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    res.status(500).json({ success: false, message: error.message });
   }
 };
 
@@ -307,13 +386,15 @@ export const updateKitEnquiryStatus = async (req, res) => {
       return res.status(400).json({ message: "status is required" });
     }
 
+    // Normalize to uppercase for validation
+    const normalizedStatus = status.toUpperCase();
+
     const allowedStatuses = [
-      "new", "contacted", "quoted", "won", "lost",
-      "pending", "completed", "cancelled",
+      "NEW", "CONTACTED", "QUOTED", "WON", "LOST",
       "PENDING", "ACTIVE", "CONFIRMED", "COMPLETED", "CANCELLED",
     ];
 
-    if (!allowedStatuses.includes(status)) {
+    if (!allowedStatuses.includes(normalizedStatus)) {
       return res.status(400).json({ message: `Invalid status: ${status}` });
     }
 
@@ -323,9 +404,10 @@ export const updateKitEnquiryStatus = async (req, res) => {
     }
 
     const oldStatus = enquiry.status;
-    enquiry.status = status;
+    // Model setter will normalize to uppercase
+    enquiry.status = normalizedStatus;
     enquiry.history.push({
-      action: `Status changed: ${oldStatus} → ${status}`,
+      action: `Status changed: ${oldStatus} → ${normalizedStatus}`,
       comment: "",
     });
 
@@ -333,7 +415,7 @@ export const updateKitEnquiryStatus = async (req, res) => {
 
     res.json({
       success: true,
-      message: `Enquiry status updated to ${status}`,
+      message: `Enquiry status updated to ${normalizedStatus}`,
       enquiry,
     });
   } catch (error) {

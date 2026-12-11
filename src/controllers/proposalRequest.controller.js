@@ -70,10 +70,59 @@ export const createProposalRequest = async (req, res) => {
 
 /* ================================================
    GET ALL PROPOSAL REQUESTS  —  GET /api/proposal-requests
+   Supports date filtering
 ================================================ */
 export const getAllProposalRequests = async (req, res) => {
   try {
-    const requests = await ProposalRequest.find().sort({ createdAt: -1 });
+    const { dateFilter = "", startDate = "", endDate = "" } = req.query;
+    
+    const query = {};
+
+    // 📅 Date filtering
+    if (dateFilter && dateFilter !== "all") {
+      const now = new Date();
+      let start, end;
+
+      switch (dateFilter) {
+        case "today":
+          start = new Date(now.setHours(0, 0, 0, 0));
+          end = new Date(now.setHours(23, 59, 59, 999));
+          break;
+        case "yesterday":
+          const yesterday = new Date(now);
+          yesterday.setDate(yesterday.getDate() - 1);
+          start = new Date(yesterday.setHours(0, 0, 0, 0));
+          end = new Date(yesterday.setHours(23, 59, 59, 999));
+          break;
+        case "7d":
+          start = new Date(now);
+          start.setDate(start.getDate() - 7);
+          start.setHours(0, 0, 0, 0);
+          end = new Date(now.setHours(23, 59, 59, 999));
+          break;
+        case "30d":
+          start = new Date(now);
+          start.setDate(start.getDate() - 30);
+          start.setHours(0, 0, 0, 0);
+          end = new Date(now.setHours(23, 59, 59, 999));
+          break;
+        case "custom":
+          if (startDate) start = new Date(startDate);
+          if (endDate) {
+            end = new Date(endDate);
+            end.setHours(23, 59, 59, 999);
+          }
+          break;
+      }
+
+      if (start || end) {
+        query.createdAt = {};
+        if (start) query.createdAt.$gte = start;
+        if (end) query.createdAt.$lte = end;
+      }
+    }
+
+    const requests = await ProposalRequest.find(query).sort({ createdAt: -1 });
     res.json(requests);
   } catch (error) {
     res.status(500).json({ message: error.message });

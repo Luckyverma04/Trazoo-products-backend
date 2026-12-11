@@ -83,33 +83,27 @@ const kitEnquirySchema = new mongoose.Schema(
     },
 
     // ============================================================
-    // Every value every button in the entire app actually sends:
-    //
-    //   KitEnquiries page (lowercase):    "contacted","completed","cancelled"
-    //   AdminLeadDetails (UPPERCASE):     "ACTIVE","CONFIRMED","COMPLETED","CANCELLED"
-    //   Original legacy defaults:         "new","quoted","won","lost"
+    // Status values - normalized to UPPERCASE for consistency
+    // Legacy values are mapped to uppercase equivalents
     // ============================================================
     status: {
       type: String,
       enum: [
-        // legacy
-        "new",
-        "contacted",
-        "quoted",
-        "won",
-        "lost",
-        // KitEnquiries page buttons (lowercase) ← these two were missing
-        "pending",
-        "completed",
-        "cancelled",
-        // AdminLeadDetails quick-action buttons (UPPERCASE)
+        // Standardized uppercase statuses
+        "NEW",
+        "CONTACTED",
+        "QUOTED",
+        "WON",
+        "LOST",
         "PENDING",
         "ACTIVE",
         "CONFIRMED",
         "COMPLETED",
         "CANCELLED",
       ],
-      default: "new",
+      default: "NEW",
+      // Normalize incoming status to uppercase
+      set: (v) => (typeof v === "string" ? v.toUpperCase() : v),
     },
 
     // history — pushed on every status change so activity log works

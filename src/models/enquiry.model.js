@@ -55,6 +55,47 @@ const historySchema = new mongoose.Schema(
   { _id: false }
 );
 
+/* ================= GIFT PACKAGE ITEM ================= */
+
+const packageItemSchema = new mongoose.Schema(
+  {
+    productId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Product",
+      required: true,
+    },
+    productName: {
+      type: String,
+      trim: true,
+      required: true,
+    },
+    category: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+    brandingMethod: {
+      type: String,
+      trim: true,
+      default: "None",
+    },
+    // Server-computed indicative prices (never trusted from client)
+    indicativeUnitPrice: {
+      type: Number,
+      default: 0,
+    },
+    indicativeBrandingCost: {
+      type: Number,
+      default: 0,
+    },
+    lineUnitTotal: {
+      type: Number,
+      default: 0,
+    },
+  },
+  { _id: false }
+);
+
 /* ================= ENQUIRY SCHEMA ================= */
 
 const enquirySchema = new mongoose.Schema(
@@ -94,9 +135,21 @@ const enquirySchema = new mongoose.Schema(
       default: "",
     },
 
+    deliveryCity: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+
     // ==================================================
     // REQUIREMENT DETAILS
     // ==================================================
+
+    enquiryType: {
+      type: String,
+      enum: ["GENERAL", "GIFT_PACKAGE", "CUSTOM_SOURCING"],
+      default: "GENERAL",
+    },
 
     lookingFor: {
       type: String,
@@ -113,6 +166,62 @@ const enquirySchema = new mongoose.Schema(
     quantity: {
       type: Number,
       default: null,
+    },
+
+    kitQuantity: {
+      type: Number,
+      default: null,
+    },
+
+    occasion: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+
+    customBrandRequest: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+
+    neededByDate: {
+      type: Date,
+      default: null,
+    },
+
+    notes: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+
+    items: {
+      type: [packageItemSchema],
+      default: [],
+    },
+
+    estimatedPerKit: {
+      type: Number,
+      default: null,
+    },
+
+    estimatedTotal: {
+      type: Number,
+      default: null,
+    },
+
+    pricingDisclaimer: {
+      type: String,
+      default: "",
+    },
+
+    utm: {
+      source: { type: String, trim: true, default: "" },
+      medium: { type: String, trim: true, default: "" },
+      campaign: { type: String, trim: true, default: "" },
+      term: { type: String, trim: true, default: "" },
+      content: { type: String, trim: true, default: "" },
     },
 
     requiredBy: {
@@ -160,6 +269,15 @@ const enquirySchema = new mongoose.Schema(
         "CANCELLED",
       ],
       default: "PENDING",
+    },
+
+    // Valid status transitions
+    _validStatusTransitions: {
+      PENDING: ["ACTIVE", "CANCELLED"],
+      ACTIVE: ["CONFIRMED", "CANCELLED", "PENDING"],
+      CONFIRMED: ["COMPLETED", "CANCELLED"],
+      COMPLETED: ["CANCELLED"], // Allow reopening if needed
+      CANCELLED: [], // Terminal state
     },
 
     finalStatus: {

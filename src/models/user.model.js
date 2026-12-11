@@ -67,14 +67,16 @@ userSchema.methods.comparePassword = function (candidatePassword) {
 
 //
 // ✉️ Generate OTP for Email Verification
+// Returns { plainOtp, hashedOtp } so caller can send plain and store hash atomically
 //
 userSchema.methods.generateOTP = function () {
-  const otp = Math.floor(100000 + Math.random() * 900000).toString(); // 6-digit OTP
+  const plainOtp = Math.floor(100000 + Math.random() * 900000).toString(); // 6-digit OTP
+  const hashedOtp = crypto.createHash("sha256").update(plainOtp).digest("hex");
 
-  this.otp = crypto.createHash("sha256").update(otp).digest("hex");
+  this.otp = hashedOtp;
   this.otpExpires = Date.now() + 15 * 60 * 1000; // 15 minutes
 
-  return otp; // return plain OTP for sending via email
+  return { plainOtp, hashedOtp };
 };
 
 //

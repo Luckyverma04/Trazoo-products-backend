@@ -97,7 +97,7 @@ export const ingestFootprint = async (req, res) => {
         const route = String(event.route || "").trim();
         const eventType = String(event.eventType || "").trim();
 
-        if (!sessionId || !visitorId || !route || !VALID_EVENT_TYPES.has(eventType)) {
+        if (!sessionId || !visitorId || !route || /^\/(?:admin|associate|reset-password)(?:[/?#]|$)/i.test(route) || !VALID_EVENT_TYPES.has(eventType)) {
           return null;
         }
 
@@ -139,7 +139,7 @@ export const ingestFootprint = async (req, res) => {
                   viewport: "",
                   language: "",
                 },
-          createdAt: now,
+          createdAt: Number.isFinite(Date.parse(event.occurredAt)) ? new Date(Math.min(now.getTime(), Date.parse(event.occurredAt))) : now,
         };
       })
       .filter(Boolean);
@@ -150,7 +150,7 @@ export const ingestFootprint = async (req, res) => {
 
     await FootprintEvent.insertMany(enrichedEvents, { ordered: false });
 
-    const sessionUpdates = {};
+    const sessionUpdates = Object.create(null);
 
     for (const event of enrichedEvents) {
       if (!sessionUpdates[event.sessionId]) {
@@ -176,14 +176,14 @@ export const ingestFootprint = async (req, res) => {
 
         const existingPage = session.pagesVisited.find((p) => p.route === event.route);
         if (existingPage && event.eventType === "PAGE_EXIT") {
-          existingPage.exitedAt = now;
+          existingPage.exitedAt = event.createdAt;
           existingPage.timeSpentSeconds = event.timeSpentSeconds;
         } else {
           session.pagesVisited.push({
             route: event.route,
             pagePath: event.pagePath,
-            enteredAt: now,
-            exitedAt: event.eventType === "PAGE_EXIT" ? now : null,
+            enteredAt: event.createdAt,
+            exitedAt: event.eventType === "PAGE_EXIT" ? event.createdAt : null,
             timeSpentSeconds: event.timeSpentSeconds,
           });
         }
@@ -200,8 +200,8 @@ export const ingestFootprint = async (req, res) => {
             productName: event.productName,
             category: event.category,
             interactionTypes: [],
-            firstInteractionAt: now,
-            lastInteractionAt: now,
+            firstInteractionAt: event.createdAt,
+            lastInteractionAt: event.createdAt,
             interactionCount: 0,
           };
           session.productsTouched.push(productTouch);
@@ -210,7 +210,7 @@ export const ingestFootprint = async (req, res) => {
         if (!productTouch.interactionTypes.includes(event.eventType)) {
           productTouch.interactionTypes.push(event.eventType);
         }
-        productTouch.lastInteractionAt = now;
+        productTouch.lastInteractionAt = event.createdAt;
         productTouch.interactionCount += 1;
       }
     }
@@ -258,7 +258,7 @@ export const ingestFootprint = async (req, res) => {
 
       return {
         updateOne: {
-          filter: { sessionId: session.sessionId },
+          filter: { sessionId: session.sessionId, visitorId: session.visitorId },
           update: updateDoc,
           upsert: true,
         },
@@ -530,7 +530,7 @@ export const getFootprintsAnalytics = async (req, res) => {
 
       VisitorSession.find(dateFilter)
         .sort({ updatedAt: -1, createdAt: -1 })
-        .limit(20)
+        .limit(10)
         .select(
           "sessionId visitorId device referrer pagesVisited productsTouched createdAt updatedAt endTime isActive totalTimeSeconds"
         )

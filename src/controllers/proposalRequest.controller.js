@@ -1,3 +1,4 @@
+import { saveGuestLead } from "../utils/guestLead.js";
 import ProposalRequest from "../models/proposalRequest.model.js";
 import sendEmail, { ADMIN_EMAIL } from "../utils/sendEmail.js";
 
@@ -12,7 +13,7 @@ export const createProposalRequest = async (req, res) => {
       return res.status(400).json({ message: "Name, email and phone are required" });
     }
 
-    const request = await ProposalRequest.create({
+    const { record: request, repeated } = await saveGuestLead(ProposalRequest, req, {
       name,
       company,
       email,
@@ -29,6 +30,7 @@ export const createProposalRequest = async (req, res) => {
       message: "Requirement received",
       requestId: request._id,
     });
+    if (repeated) return;
 
     // Admin notification email (background, doesn't block the response)
     sendEmail({

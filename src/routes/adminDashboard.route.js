@@ -1,3 +1,4 @@
+import { listJourneys, getJourney } from "../controllers/journey.controller.js";
 import express from "express";
 import { protect } from "../middleware/auth.middleware.js";
 import { isAdmin } from "../middleware/admin.middleware.js";
@@ -19,5 +20,8 @@ router.post("/analytics/footprint/purge-internal", protect, purgeInternalFootpri
 // Admin-only routes (protect + isAdmin)
 router.get("/admin/dashboard/overview", protect, isAdmin, getDashboardOverview);
 router.get("/admin/dashboard/footprints", protect, isAdmin, getFootprintsAnalytics);
+
+router.get("/admin/dashboard/journeys", protect, isAdmin, listJourneys);
+router.get("/admin/dashboard/journeys/:id", protect, isAdmin, getJourney);
 
 export default router;

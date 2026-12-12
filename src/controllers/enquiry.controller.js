@@ -1,3 +1,4 @@
+import { saveGuestLead } from "../utils/guestLead.js";
 import Enquiry from "../models/enquiry.model.js";
 import Product from "../models/product.model.js";
 import sendEmail, { getAdminEmail } from "../utils/sendEmail.js";
@@ -317,7 +318,7 @@ export const createEnquiry = async (req, res) => {
       content: String(body.utm.content || "").trim(),
     } : {};
 
-    const enquiry = await Enquiry.create({
+    const { record: enquiry, repeated } = await saveGuestLead(Enquiry, req, {
       fullName: resolvedName,
       email: String(body.email || "").trim().toLowerCase(),
       phone: resolvedPhone,
@@ -375,6 +376,7 @@ export const createEnquiry = async (req, res) => {
             }
           : null,
     });
+    if (repeated) return;
 
     // Customer confirmation email (non-blocking)
     if (enquiry.email) {

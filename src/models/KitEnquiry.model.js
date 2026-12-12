@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 
 const kitEnquirySchema = new mongoose.Schema(
   {
+    guestSessionId: { type: String, index: true },
     // User details
     name: String,
     email: String,

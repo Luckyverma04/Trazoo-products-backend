@@ -10,7 +10,6 @@ import giftKitRoutes from "./src/routes/giftKit.route.js";
 import { createDefaultAdmin } from "./src/controllers/user.controller.js";
 import proposalRequestRoute from "./src/routes/proposalRequest.route.js";
 import adminDashboardRoutes from "./src/routes/adminDashboard.route.js";
-import adminDashboardRoute from "./src/routes/adminDashboard.route.js";
 
 /* =====================================================
    ENV VALIDATION
@@ -19,8 +18,6 @@ import adminDashboardRoute from "./src/routes/adminDashboard.route.js";
 const requiredEnvVars = [
   "MONGO_URI",
   "JWT_SECRET",
-  "EMAIL_USER",
-  "EMAIL_PASS",
   "CLOUDINARY_CLOUD_NAME",
   "CLOUDINARY_API_KEY",
   "CLOUDINARY_API_SECRET",

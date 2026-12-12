@@ -62,6 +62,10 @@ const toValidObjectId = (value) => {
    ================================================ */
 export const ingestFootprint = async (req, res) => {
   try {
+    if (req.user || req.headers.authorization) {
+      return res.status(202).json({ success: true, ignored: true });
+    }
+
     let rawBody = req.body;
     if (typeof rawBody === "string") {
       try {
@@ -75,26 +79,6 @@ export const ingestFootprint = async (req, res) => {
 
     if (events.length === 0) {
       return res.status(400).json({ success: false, message: "No events provided" });
-    }
-
-    // Check if request is from internal user (admin/associate) - ignore silently
-    const authHeader = req.headers.authorization;
-    if (authHeader && authHeader.startsWith("Bearer ")) {
-      try {
-        const token = authHeader.split(" ")[1];
-        const jwt = await import("jsonwebtoken");
-        const secret = process.env.JWT_SECRET;
-        if (secret) {
-          const decoded = jwt.default.verify(token, secret);
-          const { User } = await import("../models/user.model.js");
-          const user = await User.findById(decoded.id).select("role").lean();
-          if (user && (user.role === "admin" || user.role === "associate")) {
-            return res.status(202).json({ success: true, ignored: true, message: "Internal user - footprints not tracked" });
-          }
-        }
-      } catch {
-        // Invalid token - continue as anonymous
-      }
     }
 
     // Also check for explicit isInternal flag in body

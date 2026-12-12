@@ -1,7 +1,7 @@
 import { User } from "../models/user.model.js";
 import crypto from "crypto";
 import jwt from "jsonwebtoken";
-import sendEmail from "../utils/sendEmail.js";
+import sendEmail, { getSenderEmail } from "../utils/sendEmail.js";
 import Enquiry from "../models/enquiry.model.js";
 
 const getJwtSecret = () => {
@@ -117,7 +117,7 @@ export const verifyEmail = async (req, res) => {
       },
       getJwtSecret(),
       {
-        expiresIn: "7d",
+        expiresIn: "1d",
       }
     );
 
@@ -126,6 +126,7 @@ export const verifyEmail = async (req, res) => {
       message: "Email verified successfully",
       token,
       user: {
+        _id: user._id,
         name: user.name,
         email: user.email,
         role: user.role,
@@ -193,7 +194,7 @@ export const loginUser = async (req, res) => {
     const token = jwt.sign(
       { id: user._id, role: user.role },
       getJwtSecret(),
-      { expiresIn: "7d" }
+      { expiresIn: "1d" }
     );
 
     res.json({
@@ -201,6 +202,7 @@ export const loginUser = async (req, res) => {
       message: "Login successful",
       token,
       user: {
+        _id: user._id,
         name: user.name,
         email: user.email,
         role: user.role,
@@ -216,21 +218,22 @@ export const loginUser = async (req, res) => {
 // -----------------------------------------
 export const createDefaultAdmin = async () => {
   try {
+    const email = process.env.SEED_ADMIN_EMAIL?.trim();
+    const password = process.env.SEED_ADMIN_PASSWORD;
+    if (!email || !password) return;
     const adminExists = await User.findOne({ role: "admin" });
 
     if (!adminExists) {
       const admin = new User({
         name: "Super Admin",
-        email: "admin@trazoo.com",
-        password: "Admin@123",
+        email,
+        password,
         role: "admin",
         isEmailVerified: true,
       });
 
       await admin.save();
-      console.log(
-        "✔ Default Admin Created ➜ Email: admin@trazoo.com | Password: Admin@123"
-      );
+      console.info("Bootstrap admin created");
     }
   } catch (error) {
     console.log("Admin creation error:", error.message);
@@ -351,6 +354,7 @@ export const getMe = async (req, res) => {
     res.json({
       success: true,
       user: {
+        _id: req.user._id,
         name: req.user.name,
         email: req.user.email,
         phone: req.user.phone || "",
@@ -361,3 +365,323 @@ export const getMe = async (req, res) => {
     res.status(500).json({ message: error.message });
   }
 };
+
+// -----------------------------------------
+// 🔐 FORGOT PASSWORD - Send Reset Link
+// -----------------------------------------
+export const forgotPassword = async (req, res) => {
+  try {
+    const email = req.body?.email;
+    if (typeof email !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      return res.status(400).json({ message: "Enter a valid email address." });
+    }
+    if (!getSenderEmail() || !(process.env.BREVO_API_KEY?.trim() || (process.env.EMAIL_USER?.trim() && process.env.EMAIL_PASS))) {
+      return res.status(503).json({ message: "Password recovery is temporarily unavailable. Contact support or try again later." });
+    }
+    res.status(202).json({
+      success: true,
+      message: "Request received. Check your inbox and spam folder. If no link arrives, try again or contact support.",
+    });
+    const user = await User.findOne({ email: email.trim().toLowerCase() });
+    if (!user) return;
+
+    // Generate reset token
+    const resetToken = user.generatePasswordResetToken();
+    await user.save({ validateBeforeSave: false });
+
+    const resetUrl = `${process.env.FRONTEND_URL || "http://localhost:5173"}/reset-password/${resetToken}`;
+
+    try {
+      await sendEmail({
+        to: email,
+        subject: "Password Reset Request",
+        html: `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+            <h2 style="color: #2563eb;">Password Reset Request</h2>
+            <p>You requested a password reset. Click the link below to reset your password:</p>
+            <p><a href="${resetUrl}" style="background: #DF4607; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; display: inline-block;">Reset Password</a></p>
+            <p>This link expires in 1 hour.</p>
+            <p style="color: #666; font-size: 12px;">If you didn't request this, please ignore this email.</p>
+          </div>
+        `,
+      });
+    } catch (emailError) {
+      console.error("Password reset email delivery failed");
+      await User.updateOne({ _id: user._id, resetPasswordToken: user.resetPasswordToken }, {
+        $unset: { resetPasswordToken: 1, resetPasswordExpires: 1 },
+      });
+    }
+  } catch (error) {
+    console.error("Password recovery request failed");
+    if (!res.headersSent) res.status(500).json({ message: "Unable to process the request." });
+  }
+};
+
+// -----------------------------------------
+// 🔐 RESET PASSWORD - Verify Token & Update Password
+// -----------------------------------------
+export const resetPassword = async (req, res) => {
+  try {
+    const { token } = req.params;
+    const { password, confirmPassword } = req.body;
+
+    if (!password || !confirmPassword) {
+      return res.status(400).json({ message: "Password and confirm password are required" });
+    }
+
+    if (password !== confirmPassword) {
+      return res.status(400).json({ message: "Passwords do not match" });
+    }
+
+    if (password.length < 6) {
+      return res.status(400).json({ message: "Password must be at least 6 characters" });
+    }
+
+    const user = await User.findOne({
+      resetPasswordToken: crypto.createHash("sha256").update(token).digest("hex"),
+    });
+
+    if (!user || !user.verifyPasswordResetToken(token)) {
+      return res.status(400).json({ message: "Invalid or expired reset token" });
+    }
+
+    user.password = password;
+    user.resetPasswordToken = undefined;
+    user.resetPasswordExpires = undefined;
+
+    await user.save();
+
+    res.json({
+      success: true,
+      message: "Password reset successful. You can now login with your new password.",
+    });
+  } catch (error) {
+    console.error("Reset password error:", error);
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// -----------------------------------------
+// 🔐 CHANGE PASSWORD - Authenticated User
+// -----------------------------------------
+export const changePassword = async (req, res) => {
+  try {
+    const { currentPassword, newPassword, confirmPassword } = req.body;
+    const userId = req.user._id;
+
+    if (!currentPassword || !newPassword || !confirmPassword) {
+      return res.status(400).json({ message: "All fields are required" });
+    }
+
+    if (newPassword !== confirmPassword) {
+      return res.status(400).json({ message: "New passwords do not match" });
+    }
+
+    if (newPassword.length < 6) {
+      return res.status(400).json({ message: "Password must be at least 6 characters" });
+    }
+
+    const user = await User.findById(userId).select("+password");
+
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    const isMatch = await user.comparePassword(currentPassword);
+    if (!isMatch) {
+      return res.status(400).json({ message: "Current password is incorrect" });
+    }
+
+    user.password = newPassword;
+    await user.save();
+
+    res.json({
+      success: true,
+      message: "Password changed successfully",
+    });
+  } catch (error) {
+    console.error("Change password error:", error);
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// -----------------------------------------
+// 👤 UPDATE USER (Admin) - Update name, email, role
+// -----------------------------------------
+export const updateUser = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { name, email, role } = req.body;
+    const adminId = req.user._id;
+
+    const user = await User.findById(id);
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    // Safety guard: Admin cannot demote themselves if they are the only admin
+    if (user._id.toString() === adminId.toString() && role === "customer" && user.role === "admin") {
+      const adminCount = await User.countDocuments({ role: "admin" });
+      if (adminCount <= 1) {
+        return res.status(400).json({
+          message: "Cannot demote the only admin. Create another admin first.",
+        });
+      }
+    }
+
+    // Safety guard: Admin cannot change their own email to an existing one
+    if (email && email !== user.email) {
+      const existingUser = await User.findOne({ email });
+      if (existingUser && existingUser._id.toString() !== id) {
+        return res.status(400).json({ message: "Email already in use" });
+      }
+      user.email = email;
+    }
+
+    if (name) user.name = name;
+    if (role && ["customer", "admin"].includes(role)) user.role = role;
+
+    await user.save();
+
+    res.json({
+      success: true,
+      message: "User updated successfully",
+      user: {
+        _id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        createdAt: user.createdAt,
+      },
+    });
+  } catch (error) {
+    console.error("Update user error:", error);
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// -----------------------------------------
+// 🔐 ADMIN RESET USER PASSWORD (Admin)
+// -----------------------------------------
+export const adminResetUserPassword = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { newPassword, confirmPassword } = req.body;
+    const adminId = req.user._id;
+
+    if (!newPassword || !confirmPassword) {
+      return res.status(400).json({ message: "New password and confirm password are required" });
+    }
+
+    if (newPassword !== confirmPassword) {
+      return res.status(400).json({ message: "Passwords do not match" });
+    }
+
+    if (newPassword.length < 6) {
+      return res.status(400).json({ message: "Password must be at least 6 characters" });
+    }
+
+    const user = await User.findById(id);
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    // Safety guard: Admin cannot reset their own password this way (use changePassword)
+    if (user._id.toString() === adminId.toString()) {
+      return res.status(400).json({ message: "Use 'Change Password' for your own account" });
+    }
+
+    user.password = newPassword;
+    await user.save();
+
+    res.json({
+      success: true,
+      message: "User password reset successfully",
+    });
+  } catch (error) {
+    console.error("Admin reset user password error:", error);
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// -----------------------------------------
+// 🗑 DELETE USER (Admin) - With safety guards
+// -----------------------------------------
+export const deleteUser = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const adminId = req.user._id;
+
+    const user = await User.findById(id);
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    // Safety guard: Admin cannot delete themselves
+    if (user._id.toString() === adminId.toString()) {
+      return res.status(400).json({ message: "Cannot delete your own account" });
+    }
+
+    // Safety guard: Cannot delete the only admin
+    if (user.role === "admin") {
+      const adminCount = await User.countDocuments({ role: "admin" });
+      if (adminCount <= 1) {
+        return res.status(400).json({
+          message: "Cannot delete the only admin. Promote another user to admin first.",
+        });
+      }
+    }
+
+    await user.deleteOne();
+
+    res.json({
+      success: true,
+      message: "User deleted successfully",
+    });
+  } catch (error) {
+    console.error("Delete user error:", error);
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// -----------------------------------------
+// 👤 UPDATE ADMIN PROFILE (Admin updating themselves)
+// -----------------------------------------
+export const updateAdminProfile = async (req, res) => {
+  try {
+    const adminId = req.user._id;
+    const { name, email } = req.body;
+
+    const admin = await User.findById(adminId);
+    if (!admin || admin.role !== "admin") {
+      return res.status(404).json({ message: "Admin not found" });
+    }
+
+    if (email && email !== admin.email) {
+      const existingUser = await User.findOne({ email });
+      if (existingUser && existingUser._id.toString() !== adminId) {
+        return res.status(400).json({ message: "Email already in use" });
+      }
+      admin.email = email;
+    }
+
+    if (name) admin.name = name;
+
+    await admin.save();
+
+    res.json({
+      success: true,
+      message: "Profile updated successfully",
+      admin: {
+        _id: admin._id,
+        name: admin.name,
+        email: admin.email,
+        role: admin.role,
+      },
+    });
+  } catch (error) {
+    console.error("Update admin profile error:", error);
+    res.status(500).json({ message: error.message });
+  }
+};
+

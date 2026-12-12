@@ -307,26 +307,6 @@ export const getActiveProducts = async (req, res) => {
       });
     }
 
-    // Standard MongoDB regex search across core product metadata
-    if (q && String(q).trim()) {
-      const escaped = String(q)
-        .trim()
-        .replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      const regex = new RegExp(escaped, "i");
-      filter.$and = filter.$and || [];
-      filter.$and.push({
-        $or: [
-          { name: regex },
-          { shortDescription: regex },
-          { description: regex },
-          { category: regex },
-          { subCategory: regex },
-          { brand: regex },
-          { occasionTags: regex },
-        ],
-      });
-    }
-
     // Budget range filter on denormalized minUnitPrice
     const budgetBands = parseMultiParam(budget);
     const priceConditions = [];
@@ -404,38 +384,67 @@ export const getActiveProducts = async (req, res) => {
     // Cap the overall matching set to ~60 items for a single catalog session
     const MAX_OVERALL_RESULTS = 60;
 
-    if (sortMode === "price_asc" || sortMode === "price_desc" || sortMode === "moq_asc" || sortMode === "newest") {
-      let sortObj = { minUnitPrice: 1, createdAt: -1 };
-      if (sortMode === "price_desc") sortObj = { minUnitPrice: -1, createdAt: -1 };
-      else if (sortMode === "moq_asc") sortObj = { minMoq: 1, minUnitPrice: 1 };
-      else if (sortMode === "newest") sortObj = { createdAt: -1 };
+    const sorts = new Map([
+      ["price_asc", { minUnitPrice: 1, createdAt: -1 }],
+      ["price_desc", { minUnitPrice: -1, createdAt: -1 }],
+      ["moq_asc", { minMoq: 1, minUnitPrice: 1 }],
+      ["newest", { createdAt: -1 }],
+    ]);
+    const explicitSort = sorts.get(sortMode);
+    const search = String(q || "").trim();
 
-      // Fetch up to MAX_OVERALL_RESULTS to compute total, then paginate
-      const [allProducts, total] = await Promise.all([
-        Product.find(filter, projection).sort(sortObj).limit(MAX_OVERALL_RESULTS).lean(),
-        Product.countDocuments(filter),
-      ]);
-
-      // Cap total to MAX_OVERALL_RESULTS for pagination purposes
-      const cappedTotal = Math.min(total, MAX_OVERALL_RESULTS);
-      const paginated = allProducts.slice(skip, skip + limitNum);
-      const totalPages = Math.ceil(cappedTotal / limitNum);
-      const hasMore = pageNum < totalPages;
-
-      return res.json({
-        products: paginated,
-        total: cappedTotal,
-        page: pageNum,
-        limit: limitNum,
-        totalPages,
-        hasMore,
-      });
+    async function queryCatalog(match, ranked) {
+      const sort = explicitSort || (ranked ? { searchScore: { $meta: "textScore" } } : { createdAt: 1 });
+      const fields = ranked ? { ...projection, searchScore: { $meta: "textScore" } } : projection;
+      if (explicitSort) {
+        const [result] = await Product.aggregate([
+          { $match: match },
+          { $sort: { ...sort, _id: 1 } },
+          { $limit: MAX_OVERALL_RESULTS },
+          { $facet: {
+            products: [{ $skip: skip }, { $limit: limitNum }, { $project: projection }],
+            count: [{ $count: "total" }],
+          } },
+        ]);
+        return { products: result.products, total: result.count[0]?.total || 0 };
+      }
+      const products = await Product.find(match, fields).sort({ ...sort, _id: 1 }).limit(MAX_OVERALL_RESULTS).lean();
+      return { products, total: products.length };
     }
 
-    // Default ("curated", "featured") or "shuffle": rotate within categories & interleave core first
-    // Use the same seed across pages for consistent ordering
-    const rawProducts = await Product.find(filter, projection).sort({ createdAt: 1, _id: 1 }).limit(MAX_OVERALL_RESULTS).lean();
-    const total = rawProducts.length;
+    let result;
+    if (search) {
+      try {
+        result = await queryCatalog({ ...filter, $text: { $search: search } }, true);
+      } catch (error) {
+        if (error.code !== 27 && !/text index required/i.test(error.message)) throw error;
+      }
+      if (!result?.total) {
+        const escaped = search
+          .replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const regex = new RegExp(escaped, "i");
+        filter.$and = filter.$and || [];
+        filter.$and.push({
+          $or: [
+            { name: regex },
+            { shortDescription: regex },
+            { description: regex },
+            { category: regex },
+            { subCategory: regex },
+            { brand: regex },
+            { occasionTags: regex },
+          ],
+        });
+        result = await queryCatalog(filter, false);
+      }
+    } else {
+      result = await queryCatalog(filter, false);
+    }
+    const { products: rawProducts, total } = result;
+    if (explicitSort) {
+      const totalPages = Math.ceil(total / limitNum);
+      return res.json({ products: rawProducts, total, page: pageNum, limit: limitNum, totalPages, hasMore: pageNum < totalPages });
+    }
     const parsedSeed = Number(seed);
     const effectiveSeed =
       sortMode === "shuffle"

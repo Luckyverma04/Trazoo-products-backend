@@ -238,7 +238,8 @@ productSchema.index({ isActive: 1, category: 1, minMoq: 1 });
 productSchema.index({ isActive: 1, minUnitPrice: 1, createdAt: -1 });
 productSchema.index({ isActive: 1, minMoq: 1, minUnitPrice: 1 });
 productSchema.index({ isActive: 1, createdAt: -1 });
-productSchema.index({ isActive: 1, occasionTags: 1 });
+productSchema.index({ isActive: 1, occasionTags: 1, minUnitPrice: 1 });
+productSchema.index({ isActive: 1, category: 1, occasionTags: 1, minUnitPrice: 1 });
 productSchema.index({ isActive: 1, budgetTags: 1 });
 productSchema.index({ isActive: 1, budgetTags: 1, minUnitPrice: 1 });
 

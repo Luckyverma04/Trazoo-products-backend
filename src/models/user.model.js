@@ -42,7 +42,11 @@ const userSchema = new mongoose.Schema(
     isEmailVerified: {
       type: Boolean,
       default: false,
-    }
+    },
+
+    // Password Reset fields
+    resetPasswordToken: String,
+    resetPasswordExpires: Date,
   },
   { timestamps: true }
 );
@@ -86,5 +90,20 @@ userSchema.methods.verifyOTP = function (enteredOtp) {
   const hashedOtp = crypto.createHash("sha256").update(enteredOtp).digest("hex");
   return this.otp === hashedOtp && this.otpExpires > Date.now();
 };
+
+// 🔐 Generate Password Reset Token
+userSchema.methods.generatePasswordResetToken = function () {
+  const resetToken = crypto.randomBytes(32).toString("hex");
+  this.resetPasswordToken = crypto.createHash("sha256").update(resetToken).digest("hex");
+  this.resetPasswordExpires = Date.now() + 60 * 60 * 1000; // 1 hour
+  return resetToken;
+};
+
+// 🔍 Verify Password Reset Token
+userSchema.methods.verifyPasswordResetToken = function (token) {
+  const hashedToken = crypto.createHash("sha256").update(token).digest("hex");
+  return this.resetPasswordToken === hashedToken && this.resetPasswordExpires > Date.now();
+};
+
 
 export const User = mongoose.model("User", userSchema);

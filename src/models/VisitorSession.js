@@ -15,6 +15,9 @@ const visitorSessionSchema = new mongoose.Schema(
       index: true,
     },
 
+    leadEmails: [String],
+    submissions: [{ _id: false, kind: String, recordId: mongoose.Schema.Types.ObjectId, email: String }],
+
     // Session Timing
     startTime: {
       type: Date,
@@ -107,6 +110,8 @@ const visitorSessionSchema = new mongoose.Schema(
   },
   { timestamps: false }
 );
+
+visitorSessionSchema.index({ updatedAt: -1, _id: -1 });
 
 // Compound indexes
 visitorSessionSchema.index({ visitorId: 1, createdAt: -1 });

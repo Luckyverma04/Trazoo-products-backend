@@ -100,6 +100,7 @@ const packageItemSchema = new mongoose.Schema(
 
 const enquirySchema = new mongoose.Schema(
   {
+    guestSessionId: { type: String, index: true },
     // ==================================================
     // BASIC LEAD INFORMATION
     // ==================================================

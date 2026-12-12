@@ -1,3 +1,4 @@
+import { saveGuestLead } from "../utils/guestLead.js";
 import KitEnquiry from "../models/KitEnquiry.model.js";
 import Product from "../models/product.model.js";
 import sendEmail, { ADMIN_EMAIL } from "../utils/sendEmail.js";
@@ -45,7 +46,7 @@ export const createKitEnquiry = async (req, res) => {
 
     const totalPrice = perKitPrice * quantity;
 
-    const enquiry = await KitEnquiry.create({
+    const { record: enquiry, repeated } = await saveGuestLead(KitEnquiry, req, {
       name,
       email,
       phone,
@@ -71,7 +72,7 @@ export const createKitEnquiry = async (req, res) => {
     `).join("");
 
     // ── Admin Notification Email (background — a mail failure must not fail the enquiry) ──
-    sendEmail({
+    if (!repeated) sendEmail({
       to: ADMIN_EMAIL,
       replyTo: email || undefined,
       subject: `🚀 New Kit Enquiry — ${name}`,
@@ -102,7 +103,7 @@ export const createKitEnquiry = async (req, res) => {
     }).catch(() => {});
 
     // ── Customer Confirmation Email ──
-    if (email) sendEmail({
+    if (email && !repeated) sendEmail({
       to: email,
       subject: `🎁 Your Gift Kit Enquiry Received — Trazoo`,
       html: `
@@ -189,7 +190,7 @@ export const createCustomizationEnquiry = async (req, res) => {
       return res.status(404).json({ message: "Selected product not found" });
     }
 
-    const enquiry = await KitEnquiry.create({
+    const { record: enquiry, repeated } = await saveGuestLead(KitEnquiry, req, {
       name,
       email,
       phone,
@@ -212,7 +213,7 @@ export const createCustomizationEnquiry = async (req, res) => {
     });
 
     // ── Admin Notification Email (background — a mail failure must not fail the enquiry) ──
-    sendEmail({
+    if (!repeated) sendEmail({
       to: ADMIN_EMAIL,
       replyTo: email || undefined,
       subject: `🎨 New Customization Request — ${name}`,
@@ -233,7 +234,7 @@ export const createCustomizationEnquiry = async (req, res) => {
 
     // ── Customer Confirmation Email (skip if no email given) ──
     if (email) {
-      sendEmail({
+      if (!repeated) sendEmail({
         to: email,
         subject: `Your Customization Request Received — Trazoo`,
         html: `

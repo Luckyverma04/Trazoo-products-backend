@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 
 const proposalRequestSchema = new mongoose.Schema(
   {
+    guestSessionId: { type: String, index: true },
     name: {
       type: String,
       required: true,

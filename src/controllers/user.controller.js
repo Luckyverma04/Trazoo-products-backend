@@ -1,7 +1,8 @@
+import { log } from "../utils/logger.js";
 import { User } from "../models/user.model.js";
 import crypto from "crypto";
 import jwt from "jsonwebtoken";
-import sendEmail, { getSenderEmail } from "../utils/sendEmail.js";
+import sendEmail, { mailConfigured } from "../utils/sendEmail.js";
 import Enquiry from "../models/enquiry.model.js";
 
 const getJwtSecret = () => {
@@ -233,10 +234,10 @@ export const createDefaultAdmin = async () => {
       });
 
       await admin.save();
-      console.info("Bootstrap admin created");
+      log("info", "admin.created");
     }
   } catch (error) {
-    console.log("Admin creation error:", error.message);
+    throw error;
   }
 };
 
@@ -245,7 +246,9 @@ export const createDefaultAdmin = async () => {
 // -----------------------------------------
 export const getAllUsers = async (req, res) => {
   try {
-    const { search = "", page = 1, limit = 10 } = req.query;
+    const search = String(req.query.search || "").slice(0, 100).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.max(1, Math.min(100, parseInt(req.query.limit, 10) || 10));
 
     // Build search filter
     const filter = search
@@ -258,9 +261,10 @@ export const getAllUsers = async (req, res) => {
         }
       : {};
 
+    if (req.query.role === "associate") filter.role = "associate";
     // Get users with pagination
     const users = await User.find(filter)
-      .select("-password -otp -otpExpires")
+      .select("-password -otp -otpExpires -resetPasswordToken -resetPasswordExpires")
       .sort({ createdAt: -1 })
       .skip((page - 1) * limit)
       .limit(Number(limit));
@@ -278,7 +282,7 @@ export const getAllUsers = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error("Get all users error:", error);
+    log("error", "get_all_users_error", { requestId: req.id, type: error.name });
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -290,7 +294,7 @@ export const getUserById = async (req, res) => {
   try {
     const { id } = req.params;
 
-    const user = await User.findById(id).select("-password -otp -otpExpires");
+    const user = await User.findById(id).select("-password -otp -otpExpires -resetPasswordToken -resetPasswordExpires");
 
     if (!user) return res.status(404).json({ message: "User not found" });
 
@@ -337,7 +341,7 @@ export const getDashboardSummary = async (req, res) => {
       notInterestedLeads,
     });
   } catch (error) {
-    console.error("Dashboard summary error:", error);
+    log("error", "dashboard_summary_error", { requestId: req.id, type: error.name });
     res.status(500).json({ message: "Dashboard summary error" });
   }
 };
@@ -375,15 +379,15 @@ export const forgotPassword = async (req, res) => {
     if (typeof email !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       return res.status(400).json({ message: "Enter a valid email address." });
     }
-    if (!getSenderEmail() || !(process.env.BREVO_API_KEY?.trim() || (process.env.EMAIL_USER?.trim() && process.env.EMAIL_PASS))) {
-      return res.status(503).json({ message: "Password recovery is temporarily unavailable. Contact support or try again later." });
+    if (!mailConfigured()) {
+      return res.status(503).json({ code: "RECOVERY_UNAVAILABLE", message: "Password recovery is temporarily unavailable. Contact support or try again later." });
     }
-    res.status(202).json({
-      success: true,
-      message: "Request received. Check your inbox and spam folder. If no link arrives, try again or contact support.",
+    const receipt = () => res.status(202).json({
+      code: "RECOVERY_REQUEST_RECEIVED",
+      message: "If the account is eligible, check your inbox. If no link arrives, retry or contact support.",
     });
     const user = await User.findOne({ email: email.trim().toLowerCase() });
-    if (!user) return;
+    if (!user) return receipt();
 
     // Generate reset token
     const resetToken = user.generatePasswordResetToken();
@@ -406,13 +410,15 @@ export const forgotPassword = async (req, res) => {
         `,
       });
     } catch (emailError) {
-      console.error("Password reset email delivery failed");
+      log("error", "recovery.delivery_failed", { requestId: req.id });
       await User.updateOne({ _id: user._id, resetPasswordToken: user.resetPasswordToken }, {
         $unset: { resetPasswordToken: 1, resetPasswordExpires: 1 },
       });
     }
+    // A neutral receipt keeps provider failures from disclosing account existence.
+    return receipt();
   } catch (error) {
-    console.error("Password recovery request failed");
+    log("error", "recovery.failed", { requestId: req.id });
     if (!res.headersSent) res.status(500).json({ message: "Unable to process the request." });
   }
 };
@@ -456,7 +462,7 @@ export const resetPassword = async (req, res) => {
       message: "Password reset successful. You can now login with your new password.",
     });
   } catch (error) {
-    console.error("Reset password error:", error);
+    log("error", "reset_password_error", { requestId: req.id, type: error.name });
     res.status(500).json({ message: error.message });
   }
 };
@@ -500,7 +506,7 @@ export const changePassword = async (req, res) => {
       message: "Password changed successfully",
     });
   } catch (error) {
-    console.error("Change password error:", error);
+    log("error", "change_password_error", { requestId: req.id, type: error.name });
     res.status(500).json({ message: error.message });
   }
 };
@@ -519,14 +525,11 @@ export const updateUser = async (req, res) => {
       return res.status(404).json({ message: "User not found" });
     }
 
-    // Safety guard: Admin cannot demote themselves if they are the only admin
-    if (user._id.toString() === adminId.toString() && role === "customer" && user.role === "admin") {
-      const adminCount = await User.countDocuments({ role: "admin" });
-      if (adminCount <= 1) {
-        return res.status(400).json({
-          message: "Cannot demote the only admin. Create another admin first.",
-        });
-      }
+    if (role !== undefined && !User.schema.path("role").enumValues.includes(role)) {
+      return res.status(400).json({ message: "Invalid role." });
+    }
+    if (String(user._id) === String(adminId) && role && role !== "admin") {
+      return res.status(400).json({ message: "Another administrator must change your role." });
     }
 
     // Safety guard: Admin cannot change their own email to an existing one
@@ -539,7 +542,7 @@ export const updateUser = async (req, res) => {
     }
 
     if (name) user.name = name;
-    if (role && ["customer", "admin"].includes(role)) user.role = role;
+    if (role && ["customer", "admin", "associate"].includes(role)) user.role = role;
 
     await user.save();
 
@@ -555,7 +558,7 @@ export const updateUser = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error("Update user error:", error);
+    log("error", "update_user_error", { requestId: req.id, type: error.name });
     res.status(500).json({ message: error.message });
   }
 };
@@ -599,7 +602,7 @@ export const adminResetUserPassword = async (req, res) => {
       message: "User password reset successfully",
     });
   } catch (error) {
-    console.error("Admin reset user password error:", error);
+    log("error", "admin_reset_user_password_error", { requestId: req.id, type: error.name });
     res.status(500).json({ message: error.message });
   }
 };
@@ -639,7 +642,7 @@ export const deleteUser = async (req, res) => {
       message: "User deleted successfully",
     });
   } catch (error) {
-    console.error("Delete user error:", error);
+    log("error", "delete_user_error", { requestId: req.id, type: error.name });
     res.status(500).json({ message: error.message });
   }
 };
@@ -680,7 +683,7 @@ export const updateAdminProfile = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error("Update admin profile error:", error);
+    log("error", "update_admin_profile_error", { requestId: req.id, type: error.name });
     res.status(500).json({ message: error.message });
   }
 };

@@ -104,7 +104,7 @@ const kitEnquirySchema = new mongoose.Schema(
       ],
       default: "NEW",
       // Normalize incoming status to uppercase
-      set: (v) => (typeof v === "string" ? v.toUpperCase() : v),
+      set: (v) => (typeof v === "string" ? v.trim().toUpperCase() : v),
     },
 
     // history — pushed on every status change so activity log works

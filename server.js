@@ -1,3 +1,6 @@
+import mongoose from "mongoose";
+import { requestContext, limitFootprints } from "./src/middleware/request.js";
+import { log } from "./src/utils/logger.js";
 import "dotenv/config";
 import express from "express";
 import cors from "cors";
@@ -27,19 +30,17 @@ const requiredEnvVars = [
 if (process.env.JWT_SECRET && process.env.JWT_SECRET.length < 32) {
   const msg = "JWT_SECRET should be at least 32 characters for security";
   if (process.env.NODE_ENV === "production") {
-    console.error(`❌ ${msg}`);
+    log("error", "config.jwt_weak", { message: msg });
     process.exit(1);
   } else {
-    console.warn(`⚠️ ${msg}`);
+    log("warn", "config.jwt_weak", { message: msg });
   }
 }
 
 const missingEnvVars = requiredEnvVars.filter((key) => !process.env[key]);
 
 if (missingEnvVars.length > 0) {
-  console.error("❌ Missing required environment variables:");
-  missingEnvVars.forEach((key) => console.error(`  - ${key}`));
-  console.error("\nPlease check your .env file");
+  log("error", "config.missing", { keys: missingEnvVars });
   process.exit(1);
 }
 
@@ -54,29 +55,12 @@ await connectDB();
 ===================================================== */
 
 const app = express();
-app.use((req, res, next) => {
-  console.log("🔥 INCOMING REQUEST:", req.method, req.originalUrl);
-  console.log("🌐 ORIGIN:", req.headers.origin || "none");
-  next();
-});
-
-/* =====================================================
-   CORS CONFIG
-===================================================== */
-
-// CORS origins from env with sensible defaults
-const corsOriginsEnv = process.env.CORS_ORIGINS || "";
-const allowedOrigins = corsOriginsEnv
-  ? corsOriginsEnv.split(",").map((o) => o.trim())
-  : [
-      "http://localhost:5173",
-      "http://127.0.0.1:5173",
-      "https://trazooglobal.com",
-      "https://www.trazooglobal.com",
-    ];
-
-const isLocalDevOrigin = (origin) =>
-  /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+app.use(requestContext);
+const production = process.env.NODE_ENV === "production";
+const allowedOrigins = new Set((process.env.CORS_ORIGINS || "https://trazooglobal.com,https://www.trazooglobal.com")
+  .split(",").map(value => value.trim().replace(/\/$/, "")).filter(value => /^https?:\/\//.test(value)));
+const isLocalDevOrigin = origin => !production && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+if (process.env.TRUSTED_PROXY_IPS) app.set("trust proxy", process.env.TRUSTED_PROXY_IPS.split(",").map(ip => ip.trim()));
 
 app.use(
   cors({
@@ -87,16 +71,17 @@ app.use(
         return callback(null, true);
       }
 
-      if (allowedOrigins.includes(origin) || isLocalDevOrigin(origin)) {
+      if (allowedOrigins.has(origin) || isLocalDevOrigin(origin)) {
         return callback(null, true);
       }
 
-      console.log("❌ CORS blocked origin:", origin);
 
-      return callback(new Error("CORS not allowed"));
+
+      return callback(Object.assign(new Error("Origin denied"), { status: 403 }));
     },
 
     credentials: true,
+    exposedHeaders: ["X-Request-ID"],
 
     methods: [
       "GET",
@@ -117,6 +102,9 @@ app.use(
 /* =====================================================
    MIDDLEWARES
 ===================================================== */
+
+app.post("/api/analytics/footprint", limitFootprints,
+  express.json({ limit: "48kb" }), express.text({ type: "text/plain", limit: "48kb" }));
 
 app.use(
   express.json({
@@ -141,6 +129,11 @@ app.use(
 /* =====================================================
    HEALTH CHECK
 ===================================================== */
+
+app.use((req, res, next) => {
+  if (mongoose.connection.readyState === 1) return next();
+  res.status(503).json({ code: "DB_UNAVAILABLE", message: "Database reconnecting. Please retry shortly." });
+});
 
 app.get("/", (req, res) => {
   res.status(200).json({
@@ -186,20 +179,10 @@ app.use((req, res) => {
 ===================================================== */
 
 app.use((err, req, res, next) => {
-  console.error("❌ Server Error:", err.message);
-
-  if (err.message === "CORS not allowed") {
-    return res.status(403).json({
-      status: "ERROR",
-      message: "CORS not allowed",
-      origin: req.headers.origin || null,
-    });
-  }
-
-  res.status(500).json({
-    status: "ERROR",
-    message: "Internal server error",
-  });
+  if (res.headersSent) return next(err);
+  const upload = err.name === "MulterError";
+  const status = upload ? (err.code === "LIMIT_FILE_SIZE" ? 413 : 400) : err.status || 500;
+  res.status(status).json({ code: upload ? err.code : `HTTP_${status}` });
 });
 
 /* =====================================================
@@ -214,7 +197,7 @@ const server = app.listen(
   PORT,
   "0.0.0.0",
   async () => {
-    console.log(`✅ Backend live on port ${PORT}`);
+    log("info", "server.listening", { port: PORT });
 
     // Create default admin with retry logic (max 3 attempts, 1s delay)
     // DB is already connected at this point since we await connectDB()
@@ -223,16 +206,16 @@ const server = app.listen(
       try {
         await createDefaultAdmin();
         adminCreated = true;
-        console.log("✅ Default admin check completed");
+        log("info", "admin.seed.checked");
       } catch (error) {
-        console.error(`❌ Default admin error (attempt ${attempt}/3):`, error.message);
+        log("warn", "admin.seed_retry", { attempt, type: error.name });
         if (attempt < 3) {
           await new Promise((r) => setTimeout(r, 1000));
         }
       }
     }
     if (!adminCreated) {
-      console.error("❌ Failed to create default admin after 3 attempts");
+      log("error", "admin.seed_failed");
     }
   }
 );
@@ -253,18 +236,14 @@ if (KEEP_ALIVE_URL) {
     setTimeout(async () => {
       try {
         await axios.get(KEEP_ALIVE_URL, { timeout: 5000 });
-        console.log("🔁 Keep-alive ping success");
+        log("debug", "keepalive.ok");
         consecutiveFailures = 0;
         keepAliveInterval = 5 * 60 * 1000; // Reset to base interval on success
       } catch (error) {
         consecutiveFailures++;
         // Exponential backoff: double the interval, capped at MAX_INTERVAL
         keepAliveInterval = Math.min(keepAliveInterval * 2, MAX_INTERVAL);
-        console.error(
-          `❌ Keep-alive failed (attempt ${consecutiveFailures}):`,
-          error.message,
-          `- Next retry in ${keepAliveInterval / 1000}s`
-        );
+        log("warn", "keepalive.failed", { consecutiveFailures, type: error.name });
       }
       scheduleNextPing(); // Schedule next ping
     }, delay);

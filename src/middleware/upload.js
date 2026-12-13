@@ -20,7 +20,7 @@ const fileFilter = (req, file, cb) => {
     ) {
       cb(null, true);
     } else {
-      cb(new Error("Only image files allowed"), false);
+      cb(Object.assign(new Error("Only image files allowed"), { status: 400 }), false);
     }
   }
 
@@ -32,19 +32,20 @@ const fileFilter = (req, file, cb) => {
     ) {
       cb(null, true);
     } else {
-      cb(new Error("Only CSV files allowed"), false);
+      cb(Object.assign(new Error("Only CSV files allowed"), { status: 400 }), false);
     }
   }
 
   // Reject everything else
   else {
-    cb(new Error("Invalid file field"), false);
+    cb(Object.assign(new Error("Invalid file field"), { status: 400 }), false);
   }
 };
 
 // ================= MULTER INSTANCE =================
 export const upload = multer({
   storage,
+  limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 60, fieldSize: 256 * 1024 },
   fileFilter,
 });
 

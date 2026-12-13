@@ -1,3 +1,6 @@
+import mongoose from "mongoose";
+import { log } from "../utils/logger.js";
+import { getIndicativeUnitPrice, getCustomizationCost, kitLinePrice } from "../utils/pricing.js";
 import { saveGuestLead } from "../utils/guestLead.js";
 import KitEnquiry from "../models/KitEnquiry.model.js";
 import Product from "../models/product.model.js";
@@ -5,16 +8,16 @@ import sendEmail, { ADMIN_EMAIL } from "../utils/sendEmail.js";
 
 /* ================================================
    CREATE KIT ENQUIRY  —  POST /kit-enquiry
-   (unchanged)
 ================================================ */
 export const createKitEnquiry = async (req, res) => {
   try {
     const { name, email, phone, budget, quantity, selectedProducts, brandLogo } = req.body;
 
-    if (!budget || !quantity || !selectedProducts?.length) {
+    if (!budget || !quantity || !Array.isArray(selectedProducts) || !selectedProducts.length ||
+        selectedProducts.some(item => !mongoose.isObjectIdOrHexString(item?.productId))) {
       return res.status(400).json({ message: "Budget, quantity and product selection are required" });
     }
-    if (quantity < 20) {
+    if (!Number.isSafeInteger(Number(quantity)) || quantity < 20) {
       return res.status(400).json({ message: "Minimum order quantity is 20 units" });
     }
 
@@ -22,26 +25,16 @@ export const createKitEnquiry = async (req, res) => {
     const productDetails = [];
 
     for (const item of selectedProducts) {
-      const product = await Product.findById(item.productId);
+      const product = await Product.findOne({ _id: item.productId, isActive: true });
       if (!product) {
         return res.status(404).json({ message: "One or more selected products not found" });
       }
-      if (product.customBrandingMOQ && quantity < product.customBrandingMOQ) {
-        return res.status(400).json({
-          message: `${product.name} requires minimum order of ${product.customBrandingMOQ}`,
-        });
+      const { unitPrice, brandingPrice, minimum, total } = kitLinePrice(product, quantity, item);
+      if (quantity < minimum) {
+        return res.status(400).json({ message: `${product.name} requires minimum order of ${minimum}` });
       }
-      perKitPrice += product.unitPrice;
-      if (product.brandingSupported) {
-        perKitPrice += product.brandingPrice || 0;
-      }
-
-      // Save product name + price for email
-      productDetails.push({
-        name: product.name,
-        unitPrice: product.unitPrice,
-        brandingPrice: product.brandingSupported ? (product.brandingPrice || 0) : 0,
-      });
+      perKitPrice += total;
+      productDetails.push({ name: product.name, unitPrice, brandingPrice });
     }
 
     const totalPrice = perKitPrice * quantity;
@@ -52,7 +45,7 @@ export const createKitEnquiry = async (req, res) => {
       phone,
       budget,
       quantity,
-      selectedProducts,
+      selectedProducts: selectedProducts.map((item, i) => ({ ...item, price: productDetails[i].unitPrice + productDetails[i].brandingPrice })),
       brandLogo,
       perKitPrice,
       totalPrice,
@@ -143,7 +136,7 @@ export const createKitEnquiry = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error("Kit Enquiry Error:", error);
+    log("error", "kit_enquiry_error", { requestId: req.id, type: error.name });
     res.status(500).json({ message: "Something went wrong" });
   }
 };
@@ -163,7 +156,6 @@ export const createCustomizationEnquiry = async (req, res) => {
       phone,
       productId,
       category,
-      price,
       quantity,
       customizationType,
       notes,
@@ -199,7 +191,7 @@ export const createCustomizationEnquiry = async (req, res) => {
         {
           productId: product._id,
           category: category || product.category,
-          price: price ?? product.unitPrice,
+          price: getIndicativeUnitPrice(product, quantity || 1) + getCustomizationCost(product, customizationType),
         },
       ],
       customizationType,
@@ -253,7 +245,7 @@ export const createCustomizationEnquiry = async (req, res) => {
       enquiryId: enquiry._id,
     });
   } catch (error) {
-    console.error("Customization Enquiry Error:", error);
+    log("error", "customization_enquiry_error", { requestId: req.id, type: error.name });
     res.status(500).json({ message: error.message || "Something went wrong" });
   }
 };
@@ -377,7 +369,6 @@ export const getKitEnquiryById = async (req, res) => {
 
 /* ================================================
    UPDATE STATUS  —  PATCH /kit-enquiry/:id/status
-   (unchanged)
 ================================================ */
 export const updateKitEnquiryStatus = async (req, res) => {
   try {
@@ -388,12 +379,8 @@ export const updateKitEnquiryStatus = async (req, res) => {
     }
 
     // Normalize to uppercase for validation
-    const normalizedStatus = status.toUpperCase();
-
-    const allowedStatuses = [
-      "NEW", "CONTACTED", "QUOTED", "WON", "LOST",
-      "PENDING", "ACTIVE", "CONFIRMED", "COMPLETED", "CANCELLED",
-    ];
+    const normalizedStatus = String(status).trim().toUpperCase();
+    const allowedStatuses = KitEnquiry.schema.path("status").enumValues;
 
     if (!allowedStatuses.includes(normalizedStatus)) {
       return res.status(400).json({ message: `Invalid status: ${status}` });
@@ -405,6 +392,11 @@ export const updateKitEnquiryStatus = async (req, res) => {
     }
 
     const oldStatus = enquiry.status;
+    if (oldStatus === normalizedStatus) return res.json({ success: true, enquiry });
+    if (["CANCELLED", "LOST", "WON", "COMPLETED"].includes(oldStatus)) {
+      return res.status(409).json({ message: "This enquiry is closed." });
+    }
+    enquiry.$where = { status: oldStatus };
     // Model setter will normalize to uppercase
     enquiry.status = normalizedStatus;
     enquiry.history.push({
@@ -420,7 +412,7 @@ export const updateKitEnquiryStatus = async (req, res) => {
       enquiry,
     });
   } catch (error) {
-    console.error("updateKitEnquiryStatus error:", error);
+    log("error", "updatekitenquirystatus_error", { requestId: req.id, type: error.name });
     res.status(500).json({ message: error.message });
   }
 };

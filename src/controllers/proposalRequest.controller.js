@@ -1,3 +1,4 @@
+import { log } from "../utils/logger.js";
 import { saveGuestLead } from "../utils/guestLead.js";
 import ProposalRequest from "../models/proposalRequest.model.js";
 import sendEmail, { ADMIN_EMAIL } from "../utils/sendEmail.js";
@@ -65,7 +66,7 @@ export const createProposalRequest = async (req, res) => {
       `,
     }).catch(() => {});
   } catch (error) {
-    console.error("Create proposal request error:", error);
+    log("error", "create_proposal_request_error", { requestId: req.id, type: error.name });
     res.status(500).json({ message: "Something went wrong" });
   }
 };

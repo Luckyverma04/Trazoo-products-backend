@@ -1,3 +1,4 @@
+import { log } from "../utils/logger.js";
 import mongoose from "mongoose";
 import Enquiry from "../models/enquiry.model.js";
 import KitEnquiry from "../models/KitEnquiry.model.js";
@@ -77,6 +78,15 @@ export const ingestFootprint = async (req, res) => {
 
     const events = Array.isArray(rawBody) ? rawBody : rawBody ? [rawBody] : [];
 
+    if (events.some(event => event?.isInternal === true || event?.isLoggedIn === true || event?.userId)) {
+      return res.status(202).json({ success: true, ignored: true });
+    }
+    if (events.length > 20 || events.some(event => !event || typeof event !== "object" ||
+      Array.isArray(event) || Buffer.byteLength(JSON.stringify(event)) > 8192 ||
+      ![event.sessionId, event.visitorId].every(id => typeof id === "string" && /^[a-zA-Z0-9_-]{8,100}$/.test(id)) ||
+      typeof event.route !== "string" || !VALID_EVENT_TYPES.has(event.eventType))) {
+      return res.status(400).json({ code: "INVALID_BATCH", message: "Invalid footprint batch." });
+    }
     if (events.length === 0) {
       return res.status(400).json({ success: false, message: "No events provided" });
     }
@@ -271,8 +281,8 @@ export const ingestFootprint = async (req, res) => {
 
     res.status(201).json({ success: true, received: enrichedEvents.length });
   } catch (error) {
-    console.error("Footprint ingestion error:", error.message);
-    res.status(200).json({ success: true, received: 0 });
+    log("error", "footprint_ingestion_error", { requestId: req.id, type: error.name });
+    res.status(503).json({ code: "INGEST_UNAVAILABLE" });
   }
 };
 
@@ -313,7 +323,7 @@ export const purgeInternalFootprints = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error("Purge internal footprints error:", error);
+    log("error", "purge_internal_footprints_error", { requestId: req.id, type: error.name });
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -414,7 +424,7 @@ export const getDashboardOverview = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error("Dashboard overview error:", error);
+    log("error", "dashboard_overview_error", { requestId: req.id, type: error.name });
     res.status(500).json({ success: false, message: error.message });
   }
 };
@@ -475,8 +485,8 @@ export const getFootprintsAnalytics = async (req, res) => {
       sessionsOverTime,
     ] = await Promise.all([
       FootprintEvent.countDocuments(dateFilter),
-      FootprintEvent.distinct("sessionId", dateFilter).then((arr) => arr.length),
-      FootprintEvent.distinct("visitorId", dateFilter).then((arr) => arr.length),
+      FootprintEvent.aggregate([{ $match: dateFilter }, { $group: { _id: "$sessionId" } }, { $count: "count" }]).allowDiskUse(true).then(rows => rows[0]?.count || 0),
+      FootprintEvent.aggregate([{ $match: dateFilter }, { $group: { _id: "$visitorId" } }, { $count: "count" }]).allowDiskUse(true).then(rows => rows[0]?.count || 0),
 
       FootprintEvent.aggregate([
         {
@@ -609,7 +619,7 @@ export const getFootprintsAnalytics = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error("Footprints analytics error:", error);
+    log("error", "footprints_analytics_error", { requestId: req.id, type: error.name });
     res.status(500).json({ success: false, message: error.message });
   }
 };

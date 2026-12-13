@@ -270,15 +270,8 @@ const enquirySchema = new mongoose.Schema(
         "CANCELLED",
       ],
       default: "PENDING",
-    },
-
-    // Valid status transitions
-    _validStatusTransitions: {
-      PENDING: ["ACTIVE", "CANCELLED"],
-      ACTIVE: ["CONFIRMED", "CANCELLED", "PENDING"],
-      CONFIRMED: ["COMPLETED", "CANCELLED"],
-      COMPLETED: ["CANCELLED"], // Allow reopening if needed
-      CANCELLED: [], // Terminal state
+      uppercase: true,
+      trim: true,
     },
 
     finalStatus: {
@@ -358,4 +351,13 @@ const enquirySchema = new mongoose.Schema(
   }
 );
 
+export const enquiryTransitions = {
+  PENDING: ["ACTIVE", "CANCELLED"],
+  ACTIVE: ["CONFIRMED", "CANCELLED", "PENDING"],
+  CONFIRMED: ["COMPLETED", "CANCELLED"],
+  COMPLETED: ["CANCELLED"],
+  CANCELLED: [],
+};
+
+enquirySchema.index({ assignedTo: 1, createdAt: -1 });
 export default mongoose.model("Enquiry", enquirySchema);

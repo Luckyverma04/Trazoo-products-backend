@@ -11,6 +11,13 @@ export async function saveGuestLead(Model, req, fields) {
     return { record: await Model.create(fields), repeated: false };
   }
   const { sessionId, visitorId } = guest;
+  const filter = { sessionId, visitorId };
+  // Reserve the pair before writing the lead. Never attach it to another visitor.
+  try {
+    await VisitorSession.updateOne(filter, { $setOnInsert: filter }, { upsert: true });
+  } catch (error) {
+    if (error.code !== 11000 || !await VisitorSession.exists(filter)) throw error;
+  }
   const normalized = { ...fields, email };
   const id = createHash("sha256").update(JSON.stringify([Model.modelName, sessionId, visitorId, normalized])).digest("hex").slice(0, 24);
   let record;
@@ -19,11 +26,10 @@ export async function saveGuestLead(Model, req, fields) {
     record = await Model.create({ ...normalized, _id: id, guestSessionId: sessionId });
   } catch (error) {
     if (error.code !== 11000) throw error;
-    record = await Model.findOne({ _id: id, guestSessionId: sessionId });
+    record = await Model.findOne({ _id: id, guestSessionId: sessionId, email });
     if (!record) throw error;
     repeated = true;
   }
-  const filter = { sessionId, visitorId };
   const update = {
     $addToSet: { leadEmails: email, submissions: { kind: Model.modelName, recordId: record._id, email } },
     $set: { updatedAt: new Date() },

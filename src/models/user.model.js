@@ -5,6 +5,7 @@ import crypto from "crypto";
 export const UserRole = {
   CUSTOMER: "customer",
   ADMIN: "admin",
+  ASSOCIATE: "associate",
 };
 
 const userSchema = new mongoose.Schema(
@@ -74,7 +75,7 @@ userSchema.methods.comparePassword = function (candidatePassword) {
 // Returns { plainOtp, hashedOtp } so caller can send plain and store hash atomically
 //
 userSchema.methods.generateOTP = function () {
-  const plainOtp = Math.floor(100000 + Math.random() * 900000).toString(); // 6-digit OTP
+  const plainOtp = crypto.randomInt(100000, 1000000).toString(); // 6-digit OTP
   const hashedOtp = crypto.createHash("sha256").update(plainOtp).digest("hex");
 
   this.otp = hashedOtp;

@@ -1,3 +1,6 @@
+import { log } from "./logger.js";
+import { setTimeout as delay } from "node:timers/promises";
+
 import dotenv from "dotenv";
 import path from "path";
 import axios from "axios";
@@ -45,7 +48,7 @@ const getSmtpTransporter = () => {
     return null;
   }
 
-  const key = `${host}:${port}:${user}:${pass.length}`;
+  const key = `${host}:${port}:${user}:${pass}`;
   if (!cachedTransporter || cachedTransporterKey !== key) {
     cachedTransporter = nodemailer.createTransport({
       host,
@@ -63,21 +66,19 @@ const getSmtpTransporter = () => {
   return cachedTransporter;
 };
 
-const formatBrevoError = (error) => ({
-  status: error?.response?.status ?? null,
-  statusText: error?.response?.statusText ?? null,
-  code: error?.code ?? null,
-  message: error?.message || "Unknown Brevo error",
-  data: error?.response?.data ?? null,
-});
-
-const formatSmtpError = (error) => ({
-  code: error?.code ?? null,
-  responseCode: error?.responseCode ?? null,
-  command: error?.command ?? null,
-  message: error?.message || "Unknown SMTP error",
-  response: error?.response ?? null,
-});
+async function retryTransient(send) {
+  try {
+    return await send();
+  } catch (error) {
+    const status = error.response?.status;
+    const temporary = [429, 502, 503, 504].includes(status) ||
+      (error.responseCode >= 400 && error.responseCode < 500) ||
+      ["EAI_AGAIN", "ECONNREFUSED"].includes(error.code);
+    if (!temporary) throw error;
+    await delay(500);
+    return send();
+  }
+}
 
 const sendViaBrevo = async ({ to, subject, html, replyTo, apiKey, senderEmail }) => {
   const validReplyTo =
@@ -129,126 +130,35 @@ const sendViaSmtp = async ({ to, subject, html, replyTo, senderEmail }) => {
   });
 };
 
-const sendEmail = async ({
-  to,
-  subject,
-  html,
-  replyTo,
-  context = "EMAIL",
-  meta = {},
-}) => {
+export function mailConfigured() {
+  return EMAIL_FORMAT_RE.test(getSenderEmail()) && Boolean(process.env.BREVO_API_KEY?.trim() ||
+    (process.env.EMAIL_USER?.trim() && process.env.EMAIL_PASS?.trim()));
+}
+
+export default async function sendEmail({ to, subject, html, replyTo, context = "EMAIL" }) {
   const recipients = toList(to);
-  if (recipients.length === 0) {
-    const err = new Error(
-      `sendEmail [${context}]: no valid recipient (raw=${JSON.stringify(to ?? null)})`
-    );
-    console.error("❌ [Email] Missing/invalid recipient", {
-      context,
-      ...meta,
-      rawTo: to ?? null,
-    });
-    throw err;
+  if (!recipients.length || !mailConfigured()) {
+    log("warn", "email.unavailable", { context });
+    throw new Error("Email delivery unavailable");
   }
-
-  const senderEmail = getSenderEmail();
-  if (!senderEmail || !EMAIL_FORMAT_RE.test(senderEmail)) {
-    const err = new Error(
-      `sendEmail [${context}]: no valid sender email configured (set EMAIL_FROM or EMAIL_USER)`
-    );
-    console.error("❌ [Email] Missing/invalid sender configuration", {
-      context,
-      ...meta,
-      hasEmailFrom: Boolean(process.env.EMAIL_FROM),
-      hasEmailUser: Boolean(process.env.EMAIL_USER),
-      senderEmail: senderEmail || null,
-    });
-    throw err;
-  }
-
-  const brevoApiKey = (process.env.BREVO_API_KEY || "").trim();
-  let brevoFailure = null;
-
-  if (brevoApiKey) {
+  const message = { to: recipients, subject, html, replyTo, senderEmail: getSenderEmail() };
+  const apiKey = process.env.BREVO_API_KEY?.trim();
+  if (apiKey) {
     try {
-      const { status, data } = await sendViaBrevo({
-        to: recipients,
-        subject,
-        html,
-        replyTo,
-        apiKey: brevoApiKey,
-        senderEmail,
-      });
-
-      console.info("✅ [Email] Delivered via Brevo API", {
-        context,
-        ...meta,
-        status,
-        messageId: data?.messageId || null,
-        sender: senderEmail,
-        recipients,
-        subject,
-      });
+      const { data } = await retryTransient(() => sendViaBrevo({ ...message, apiKey }));
+      if (!data?.messageId) throw new Error("Email provider did not acknowledge the message");
       return { provider: "brevo", ...data };
-    } catch (err) {
-      brevoFailure = formatBrevoError(err);
-      console.error("❌ [Email] Brevo API request failed, attempting SMTP fallback", {
-        context,
-        ...meta,
-        sender: senderEmail,
-        recipients,
-        subject,
-        brevoError: brevoFailure,
-      });
+    } catch (error) {
+      log("warn", "email.brevo_failed", { context, status: error.response?.status });
+      if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) throw error;
     }
-  } else {
-    console.info("ℹ️ [Email] BREVO_API_KEY not configured, using SMTP directly", {
-      context,
-      ...meta,
-      sender: senderEmail,
-      recipients,
-    });
   }
-
   try {
-    const info = await sendViaSmtp({
-      to: recipients,
-      subject,
-      html,
-      replyTo,
-      senderEmail,
-    });
-
-    console.info("✅ [Email] Delivered via SMTP", {
-      context,
-      ...meta,
-      messageId: info?.messageId || null,
-      accepted: info?.accepted || [],
-      sender: senderEmail,
-      recipients,
-      subject,
-    });
+    const info = await retryTransient(() => sendViaSmtp(message));
+    if (!info.accepted?.length) throw new Error("No accepted recipients");
     return { provider: "smtp", ...info };
-  } catch (err) {
-    const smtpFailure = formatSmtpError(err);
-    console.error("❌ [Email] SMTP fallback also failed — email NOT sent", {
-      context,
-      ...meta,
-      sender: senderEmail,
-      recipients,
-      subject,
-      brevoError: brevoFailure,
-      smtpError: smtpFailure,
-    });
-
-    const combinedErr = new Error(
-      brevoFailure
-        ? `Email delivery failed via Brevo (${brevoFailure.status || brevoFailure.message}) and SMTP (${smtpFailure.message})`
-        : `Email delivery failed via SMTP (${smtpFailure.message})`
-    );
-    combinedErr.brevoError = brevoFailure;
-    combinedErr.smtpError = smtpFailure;
-    throw combinedErr;
+  } catch (error) {
+    log("error", "email.smtp_failed", { context, code: error.code });
+    throw error;
   }
-};
-
-export default sendEmail;
+}

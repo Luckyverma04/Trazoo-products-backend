@@ -92,6 +92,7 @@ const footprintEventSchema = new mongoose.Schema(
 
 // Compound indexes for common queries
 footprintEventSchema.index({ sessionId: 1, createdAt: 1 });
+footprintEventSchema.index({ sessionId: 1, visitorId: 1, createdAt: 1, _id: 1 });
 footprintEventSchema.index({ visitorId: 1, createdAt: -1 });
 footprintEventSchema.index({ eventType: 1, createdAt: -1 });
 footprintEventSchema.index({ productId: 1, eventType: 1 });

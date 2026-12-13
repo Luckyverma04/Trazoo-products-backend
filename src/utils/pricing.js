@@ -5,6 +5,7 @@
 
 function sanitizeTier(tier) {
   if (!tier || typeof tier !== "object") return null;
+  if (tier.indicativeUnitPrice == null || tier.indicativeUnitPrice === "") return null;
   const minQty = Number(tier.minQty);
   const maxQty = tier.maxQty !== undefined && tier.maxQty !== null ? Number(tier.maxQty) : null;
   const indicativeUnitPrice = Number(tier.indicativeUnitPrice);
@@ -29,7 +30,7 @@ export function getIndicativeUnitPrice(product, quantity) {
   const tiers = product.pricingTiers
     .map(sanitizeTier)
     .filter(Boolean)
-    .sort((a, b) => a.minQty - b.minQty);
+    .sort((a, b) => a.minQty - b.minQty || (a.maxQty ?? Infinity) - (b.maxQty ?? Infinity));
 
   if (tiers.length === 0) {
     const fallback = Number(product?.unitPrice ?? product?.minUnitPrice ?? 0);
@@ -40,24 +41,13 @@ export function getIndicativeUnitPrice(product, quantity) {
     return Number(tiers[0]?.indicativeUnitPrice ?? 0);
   }
 
-  // Exact range match (minQty <= qty <= maxQty, or maxQty is null/open-ended)
-  const matched = tiers.find(
-    (tier) =>
-      qty >= tier.minQty &&
-      (tier.maxQty === null || qty <= tier.maxQty)
-  );
-
-  if (matched) {
-    return matched.indicativeUnitPrice;
+  // A more specific quantity break takes precedence over an earlier open tier.
+  for (let i = tiers.length - 1; i >= 0; i--) {
+    const tier = tiers[i];
+    if (qty >= tier.minQty && (tier.maxQty === null || qty <= tier.maxQty)) return tier.indicativeUnitPrice;
   }
-
-  // Quantity exceeds the highest defined tier
-  if (qty > tiers[tiers.length - 1].minQty) {
-    return tiers[tiers.length - 1].indicativeUnitPrice;
-  }
-
-  // Quantity is below the smallest tier minQty -> use smallest-tier price
-  return tiers[0].indicativeUnitPrice;
+  const previous = tiers.filter(tier => tier.minQty <= qty).pop();
+  return (previous || tiers[0]).indicativeUnitPrice;
 }
 
 export function getCustomizationCost(product, brandingMethod) {
@@ -81,11 +71,24 @@ export function getCustomizationCost(product, brandingMethod) {
   }
 
   // Legacy fallback when brandingType === "logo" or product only has brandingPrice
+  if (normalized === "logo" && methods.length) {
+    const costs = methods.map(method => Number(method.indicativeCostPerUnit)).filter(cost => Number.isFinite(cost) && cost >= 0);
+    if (costs.length) return Math.min(...costs);
+  }
   if (normalized === "logo" && product?.brandingSupported) {
     return Number(product?.brandingPrice ?? 0);
   }
 
   return 0;
+}
+
+export function kitLinePrice(product, quantity, item = {}) {
+  const method = String(item.brandingMethod || item.brandingType || "logo").trim().toLowerCase();
+  const branded = method !== "none" && method !== "no branding";
+  const unitPrice = getIndicativeUnitPrice(product, quantity);
+  const brandingPrice = getCustomizationCost(product, method);
+  const minimum = branded ? Number(product.customBrandingMOQ || 0) : 0;
+  return { unitPrice, brandingPrice, minimum, total: unitPrice + brandingPrice };
 }
 
 export const INDICATIVE_PRICING_DISCLAIMER =

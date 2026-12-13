@@ -1,10 +1,10 @@
+import { log } from "../utils/logger.js";
 import Product from "../models/product.model.js";
 import cloudinary from "../config/cloudinary.js";
 import fs from "fs";
 import mongoose from "mongoose";
 import {
-  getIndicativeUnitPrice,
-  getCustomizationCost,
+  kitLinePrice,
 } from "../utils/pricing.js";
 
 /* =======================
@@ -30,6 +30,17 @@ const ALLOWED_CATEGORIES = [
 ======================= */
 
 // ✅ Create Product
+function parseBudgets(value) {
+  if (value == null || value === "") return [];
+  try {
+    const values = typeof value === "string" ? JSON.parse(value) : value;
+    if (!Array.isArray(values) || values.some(tag => !Number.isFinite(Number(tag)) || Number(tag) <= 0)) return null;
+    return [...new Set(values.map(Number))];
+  } catch {
+    return null;
+  }
+}
+
 export const createProduct = async (req, res) => {
   try {
     const {
@@ -56,6 +67,11 @@ export const createProduct = async (req, res) => {
       useCases,
     } = req.body;
 
+    const budgets = parseBudgets(budgetTags);
+    if (!budgets || typeof name !== "string" || !name.trim()) {
+      if (req.file?.path && fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
+      return res.status(400).json({ message: "Provide a product name and valid budget tags." });
+    }
     if (!ALLOWED_CATEGORIES.includes(category)) {
       if (req.file?.path && fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
       return res.status(400).json({
@@ -104,7 +120,7 @@ export const createProduct = async (req, res) => {
       minOrderQty: minOrderQty ? Number(minOrderQty) : moq ? Number(moq) : 25,
       customBrandingMOQ: customBrandingMOQ ? Number(customBrandingMOQ) : null,
       brandingSupported: brandingSupported !== undefined ? brandingSupported : true,
-      budgetTags: parseJsonField(budgetTags, []).map(Number),
+      budgetTags: budgets,
       occasionTags: parseJsonField(occasionTags, []),
       dispatchSla: dispatchSla || "3–5 days",
       pricingTiers: parseJsonField(pricingTiers, []),
@@ -130,11 +146,23 @@ export const createProduct = async (req, res) => {
 // ✅ Get All Products (Admin - Shows both active and inactive)
 export const getAllProducts = async (req, res) => {
   try {
-    // ✅ FIXED: Removed isActive filter so admin can see ALL products
-    const products = await Product.find({}).sort({
-      createdAt: -1,
-    });
-    res.json(products);
+    const { search, category, status } = req.query;
+    const sort = { createdAt: -1, _id: -1 };
+    if (req.query.page === undefined) return res.json(await Product.find({}).sort(sort).lean());
+    const page = Math.min(100000, Math.max(1, parseInt(req.query.page, 10) || 1));
+    const limit = 24;
+    const filter = {};
+    if (category) filter.category = String(category);
+    if (status === "active" || status === "inactive") filter.isActive = status === "active";
+    if (search) {
+      const regex = new RegExp(String(search).trim().slice(0, 100).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+      filter.$or = ["name", "category", "description", "sku"].map(field => ({ [field]: regex }));
+    }
+    const [products, total] = await Promise.all([
+      Product.find(filter).sort(sort).skip((page - 1) * limit).limit(limit).lean(),
+      Product.countDocuments(filter),
+    ]);
+    res.json({ products, total, page, totalPages: Math.max(1, Math.ceil(total / limit)) });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
@@ -627,13 +655,13 @@ export const updateProduct = async (req, res) => {
       product.customizationMethods = parseJsonField(customizationMethods);
     }
 
-    // ✅ Parse budgetTags properly
-    if (budgetTags) {
-      try {
-        product.budgetTags = parseJsonField(budgetTags).map(Number);
-      } catch (e) {
-        return res.status(400).json({ message: "Invalid budgetTags format" });
+    if (budgetTags !== undefined) {
+      const budgets = parseBudgets(budgetTags);
+      if (!budgets) {
+        if (req.file?.path && fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
+        return res.status(400).json({ message: "Invalid budget tags." });
       }
+      product.budgetTags = budgets;
     }
 
     // ✅ Handle image upload if new file provided
@@ -664,7 +692,7 @@ export const updateProduct = async (req, res) => {
     if (req.file && req.file.path && fs.existsSync(req.file.path)) {
       fs.unlinkSync(req.file.path);
     }
-    console.error("Update product error:", error);
+    log("error", "update_product_error", { requestId: req.id, type: error.name });
     res.status(500).json({ message: error.message });
   }
 };
@@ -710,18 +738,19 @@ export const getKitSuggestions = async (req, res) => {
       });
     }
 
-    // 1️⃣ Fetch ONLY products under budget (user requirement)
-    const products = await Product.find({
-      isActive: true,
-      category: { $ne: "Packaging" },
-      unitPrice: { $lte: budget },
-    }).sort({ unitPrice: 1 });
-
-    // 2️⃣ Fetch packaging box (auto included)
-    const box = await Product.findOne({
-      category: "Packaging",
-      isActive: true,
-    });
+    const quantity = Number(req.query.quantity || 20);
+    if (!Number.isSafeInteger(quantity) || quantity < 1 || !Number.isFinite(budget)) {
+      return res.status(400).json({ message: "Invalid quantity or budget." });
+    }
+    const priced = product => {
+      const { unitPrice, brandingPrice } = kitLinePrice(product, quantity, req.query);
+      return { ...product, unitPrice, brandingPrice };
+    };
+    const active = await Product.find({ isActive: true }).lean();
+    const box = active.find(product => product.category === "Packaging");
+    const cost = product => product.unitPrice + product.brandingPrice;
+    const products = active.filter(product => product.category !== "Packaging").map(priced)
+      .filter(product => cost(product) <= budget).sort((a, b) => cost(a) - cost(b));
 
     // 3️⃣ Correct category grouping
     const categories = {
@@ -781,12 +810,12 @@ export const getKitSuggestions = async (req, res) => {
     res.status(200).json({
       success: true,
       budget,
-      box,
+      box: box ? priced(box) : null,
       categories,
       note: "Products shown are within selected budget",
     });
   } catch (error) {
-    console.error("Kit Suggestion Error:", error);
+    log("error", "kit_suggestion_error", { requestId: req.id, type: error.name });
     res.status(500).json({
       success: false,
       message: "Failed to load kit suggestions",
@@ -802,17 +831,16 @@ export const calculateKitPrice = async (req, res) => {
   try {
     const { quantity, selectedProducts } = req.body;
 
-    if (!quantity || quantity < 20) {
-      return res
-        .status(400)
-        .json({ message: "Minimum order quantity is 20" });
+    if (!Number.isSafeInteger(Number(quantity)) || quantity < 20 || !Array.isArray(selectedProducts) ||
+        !selectedProducts.length || selectedProducts.some(item => !mongoose.isObjectIdOrHexString(item?.productId))) {
+      return res.status(400).json({ message: "Select valid products and a quantity of at least 20." });
     }
 
     let perKitPrice = 0;
     const pricingBreakup = [];
 
     for (const item of selectedProducts) {
-      const product = await Product.findById(item.productId);
+      const product = await Product.findOne({ _id: item.productId, isActive: true });
 
       if (!product) {
         return res
@@ -820,21 +848,10 @@ export const calculateKitPrice = async (req, res) => {
           .json({ message: "Selected product not found" });
       }
 
-      if (
-        item.brandingType === "logo" &&
-        product.customBrandingMOQ &&
-        quantity < product.customBrandingMOQ
-      ) {
-        return res.status(400).json({
-          message: `${product.name} requires minimum order of ${product.customBrandingMOQ}`,
-        });
+      const { minimum, total: itemPrice } = kitLinePrice(product, quantity, item);
+      if (quantity < minimum) {
+        return res.status(400).json({ message: `${product.name} requires minimum order of ${minimum}` });
       }
-
-      let itemPrice = getIndicativeUnitPrice(product, quantity);
-
-      const methodToUse =
-        item.brandingMethod || (item.brandingType === "logo" ? "logo" : "");
-      itemPrice += getCustomizationCost(product, methodToUse);
 
       perKitPrice += itemPrice;
 

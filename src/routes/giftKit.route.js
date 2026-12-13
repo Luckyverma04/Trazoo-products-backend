@@ -27,7 +27,7 @@ const router = express.Router();
 
 /* ========= PRODUCTS ========= */
 router.post("/products", protect, isAdmin, uploadProductImage, createProduct);
-router.get("/products", getAllProducts);                    // ✅ Admin sees all (active + inactive)
+router.get("/products", protect, isAdmin, getAllProducts);                    // ✅ Admin sees all (active + inactive)
 router.get("/products/active", getActiveProducts);          // ✅ NEW - Frontend product page
 router.get("/products/:idOrSlug", getProductByIdOrSlug);    // ✅ Single product lookup
 router.put("/products/:id", protect, isAdmin, uploadProductImage, updateProduct);

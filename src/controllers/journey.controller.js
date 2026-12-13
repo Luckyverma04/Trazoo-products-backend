@@ -22,7 +22,7 @@ export async function listJourneys(req, res, next) {
     if (status === "linked" || status === "anonymous") filter["leadEmails.0"] = { $exists: status === "linked" };
     if (status === "active" || status === "ended") filter.isActive = status === "active";
     if (Number(minSeconds) > 0) filter.totalTimeSeconds = { $gte: Number(minSeconds) };
-    const pipeline = [{ $match: filter }];
+    const pipeline = [{ $match: filter }, { $sort: { updatedAt: -1, _id: -1 } }];
     // Search the event collection as well as the bounded session summaries.
     const tests = [];
     if (product) tests.push(["productName", product, "productsTouched.productName"]);
@@ -44,16 +44,22 @@ export async function listJourneys(req, res, next) {
     if (req.query.leadStatus) {
       const status = String(req.query.leadStatus).trim().toUpperCase();
       for (const [model, alias] of [[Enquiry, "websiteLead"], [KitEnquiry, "kitLead"]]) {
-        pipeline.push({ $lookup: { from: model.collection.name, localField: "submissions.recordId", foreignField: "_id", as: alias } });
+        pipeline.push({ $lookup: {
+          from: model.collection.name,
+          localField: "submissions.recordId",
+          foreignField: "_id",
+          pipeline: [{ $match: { status } }, { $project: { status: 1 } }, { $limit: 1 }],
+          as: alias,
+        } });
       }
       pipeline.push({ $match: { $or: [{ "websiteLead.status": status }, { "kitLead.status": status }] } });
     }
     const page = pageNumber(req.query.page);
-    pipeline.push({ $sort: { updatedAt: -1, _id: -1 } }, { $facet: {
+    pipeline.push({ $facet: {
       rows: [{ $skip: (page - 1) * 10 }, { $limit: 10 }, { $project: { sessionId: 1, leadEmails: 1, updatedAt: 1, isActive: 1, totalTimeSeconds: 1 } }],
       counts: [{ $count: "total" }],
     } });
-    const [result] = await VisitorSession.aggregate(pipeline);
+    const [result] = await VisitorSession.aggregate(pipeline).allowDiskUse(true).option({ maxTimeMS: 15000 });
     res.json({ rows: result.rows, total: result.counts[0]?.total || 0, page });
   } catch (error) { next(error); }
 }

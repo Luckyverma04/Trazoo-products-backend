@@ -1,3 +1,15 @@
+import { log } from "../utils/logger.js";
+import { enquiryTransitions } from "../models/enquiry.model.js";
+import { User } from "../models/user.model.js";
+
+function leadScope(req) {
+  return req.user.role === "admin" ? { _id: req.params.id } : { _id: req.params.id, assignedTo: req.user._id };
+}
+
+async function validAssignee(id) {
+  return typeof id === "string" && /^[a-f0-9]{24}$/i.test(id) && User.exists({ _id: id, role: "associate" });
+}
+
 import { saveGuestLead } from "../utils/guestLead.js";
 import Enquiry from "../models/enquiry.model.js";
 import Product from "../models/product.model.js";
@@ -378,36 +390,14 @@ export const createEnquiry = async (req, res) => {
     });
     if (repeated) return;
 
-    // Customer confirmation email (non-blocking)
     if (enquiry.email) {
-      sendUserEmail(enquiry.email, enquiry.fullName, enquiry).catch((err) =>
-        console.error("❌ [Enquiry] Customer confirmation email failed:", {
-          enquiryId: String(enquiry._id),
-          to: enquiry.email,
-          message: err.message,
-          brevoError: err.brevoError || null,
-          smtpError: err.smtpError || null,
-        })
-      );
-    } else {
-      console.info("ℹ️ [Enquiry] Customer confirmation skipped (no email submitted)", {
-        enquiryId: String(enquiry._id),
-      });
+      sendUserEmail(enquiry.email, enquiry.fullName, enquiry).catch(() =>
+        log("warn", "enquiry.confirmation_failed", { requestId: req.id }));
     }
-
-    // Admin notification email (non-blocking)
-    sendAdminEnquiryEmail(enquiry).catch((err) =>
-      console.error("❌ [Enquiry] Admin notification email failed:", {
-        enquiryId: String(enquiry._id),
-        to: getAdminEmail() || null,
-        message: err.message,
-        brevoError: err.brevoError || null,
-        smtpError: err.smtpError || null,
-      })
-    );
-
+    sendAdminEnquiryEmail(enquiry).catch(() =>
+      log("warn", "enquiry.notification_failed", { requestId: req.id }));
   } catch (error) {
-    console.error("Create enquiry error:", error);
+    log("error", "create_enquiry_error", { requestId: req.id, type: error.name });
 
     res.status(500).json({
       success: false,
@@ -439,8 +429,8 @@ export const createManualLead = async (req, res) => {
 // ================= GET ALL ENQUIRIES (PAGINATED) - 🔥 FIXED VERSION =================
 export const getAllEnquiries = async (req, res) => {
   try {
-    const page = parseInt(req.query.page) || 1;
-    const limit = parseInt(req.query.limit) || 20;
+    const page = Math.max(1, parseInt(req.query.page) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 20));
     const search = req.query.search || "";
     const assigned = req.query.assigned || "";
     const dateFilter = req.query.dateFilter || "";
@@ -535,7 +525,7 @@ export const getAllEnquiries = async (req, res) => {
 // ================= GET BY ID =================
 export const getEnquiryById = async (req, res) => {
   try {
-    const enquiry = await Enquiry.findById(req.params.id).populate("assignedTo", "name email role");
+    const enquiry = await Enquiry.findOne(leadScope(req)).populate("assignedTo", "name email role");
     if (!enquiry) {
       return res.status(404).json({ success: false, message: "Not found" });
     }
@@ -545,31 +535,22 @@ export const getEnquiryById = async (req, res) => {
   }
 };
 
-// Valid status transitions for Enquiry model
-const VALID_STATUS_TRANSITIONS = {
-  PENDING: ["ACTIVE", "CANCELLED"],
-  ACTIVE: ["CONFIRMED", "CANCELLED", "PENDING"],
-  CONFIRMED: ["COMPLETED", "CANCELLED"],
-  COMPLETED: ["CANCELLED"],
-  CANCELLED: [], // Terminal state
-};
-
 // ================= ASSOCIATE UPDATE =================
 export const updateLeadStatus = async (req, res) => {
   try {
     const { callStatus, subStatus, finalStatus, status, comment } = req.body;
 
-    const lead = await Enquiry.findById(req.params.id);
+    const lead = await Enquiry.findOne(leadScope(req));
     if (!lead) {
       return res.status(404).json({ success: false, message: "Lead not found" });
     }
 
     // Validate status transition if status is being updated
-    if (status && status !== lead.status) {
-      const normalizedStatus = status.toUpperCase();
-      const validNext = VALID_STATUS_TRANSITIONS[lead.status] || [];
+    if (status && String(status).trim().toUpperCase() !== lead.status) {
+      const normalizedStatus = String(status).trim().toUpperCase();
+      const validNext = enquiryTransitions[lead.status] || [];
       
-      if (validNext.length > 0 && !validNext.includes(normalizedStatus)) {
+      if (!validNext.includes(normalizedStatus)) {
         return res.status(400).json({
           success: false,
           message: `Invalid status transition from ${lead.status} to ${normalizedStatus}. Allowed: ${validNext.join(", ")}`,
@@ -579,6 +560,12 @@ export const updateLeadStatus = async (req, res) => {
       lead.status = normalizedStatus;
     }
 
+    for (const [field, value] of Object.entries({ callStatus, subStatus, finalStatus })) {
+      if (value && !Enquiry.schema.path(field).enumValues.includes(value)) {
+        return res.status(400).json({ message: `Invalid ${field}` });
+      }
+    }
+    lead.$where = { ...leadScope(req), updatedAt: lead.updatedAt };
     if (callStatus) lead.callStatus = callStatus;
     if (subStatus) lead.subStatus = subStatus;
     if (finalStatus) lead.finalStatus = finalStatus;
@@ -605,8 +592,9 @@ export const updateLeadStatus = async (req, res) => {
 export const assignLeadToAssociate = async (req, res) => {
   try {
     const { associateId } = req.body;
+    if (!await validAssignee(associateId)) return res.status(400).json({ message: "Choose an associate." });
 
-    const lead = await Enquiry.findById(req.params.id);
+    const lead = await Enquiry.findOne(leadScope(req));
     if (!lead) {
       return res.status(404).json({
         success: false,
@@ -614,6 +602,9 @@ export const assignLeadToAssociate = async (req, res) => {
       });
     }
 
+    if (!["ACTIVE", "PENDING"].includes(lead.status)) {
+      return res.status(409).json({ message: "Only pending or active leads can be assigned." });
+    }
     lead.assignedTo = associateId;
     lead.status = "ACTIVE";
 
@@ -641,22 +632,31 @@ export const assignLeadToAssociate = async (req, res) => {
 // ================= GET MY LEADS (TOKEN BASED) =================
 export const getMyLeads = async (req, res) => {
   try {
-    const page = parseInt(req.query.page) || 1;
-    const limit = parseInt(req.query.limit) || 20;
+    const page = Math.max(1, parseInt(req.query.page) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 20));
     const skip = (page - 1) * limit;
 
-    const leads = await Enquiry.find({ assignedTo: req.user._id })
+    const filter = { assignedTo: req.user._id };
+    if (req.query.search) {
+      const term = new RegExp(String(req.query.search).trim().slice(0, 100).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+      filter.$or = ["fullName", "phone", "email", "company", "enquiryType", "requirement"].map(key => ({ [key]: term }));
+    }
+    if (req.query.linked === "true") filter.guestSessionId = { $exists: true };
+    const counts = await Enquiry.aggregate([{ $match: filter }, { $group: { _id: "$finalStatus", count: { $sum: 1 } } }]);
+    if (req.query.status && req.query.status !== "ALL") filter.finalStatus = String(req.query.status);
+    const leads = await Enquiry.find(filter)
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(limit)
       .select("-communications -history")
       .lean();
 
-    const total = await Enquiry.countDocuments({ assignedTo: req.user._id });
+    const total = await Enquiry.countDocuments(filter);
 
     res.status(200).json({
       success: true,
       leads,
+      counts: Object.fromEntries(counts.map(item => [item._id, item.count])),
       pagination: {
         total,
         page,
@@ -726,7 +726,7 @@ export const uploadLeadsCSV = async (req, res) => {
   } catch (error) {
     // Clean up temp file on error
     if (req.file?.path && fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
-    console.error("CSV upload error:", error);
+    log("error", "csv_upload_error", { requestId: req.id, type: error.name });
     
     // Handle bulk write errors (partial failures)
     if (error.name === "BulkWriteError" && error.writeErrors) {
@@ -791,7 +791,7 @@ export const addCommunication = async (req, res) => {
   try {
     const { type, message } = req.body;
 
-    const lead = await Enquiry.findById(req.params.id);
+    const lead = await Enquiry.findOne(leadScope(req));
     if (!lead) {
       return res.status(404).json({ success: false, message: "Lead not found" });
     }
@@ -816,7 +816,7 @@ export const addCommunication = async (req, res) => {
 // ================= GET COMMUNICATION =================
 export const getCommunications = async (req, res) => {
   try {
-    const lead = await Enquiry.findById(req.params.id).populate(
+    const lead = await Enquiry.findOne(leadScope(req)).populate(
       "communications.sentBy",
       "name email"
     );
@@ -842,7 +842,7 @@ export const assignBulkLeads = async (req, res) => {
       });
     }
 
-    if (!associateId) {
+    if (!await validAssignee(associateId)) {
       return res.status(400).json({
         success: false,
         message: "Associate is required",
@@ -850,7 +850,7 @@ export const assignBulkLeads = async (req, res) => {
     }
 
     const result = await Enquiry.updateMany(
-      { _id: { $in: leadIds } },
+      { _id: { $in: leadIds }, status: { $in: ["PENDING", "ACTIVE"] }, assignedTo: null },
       {
         $set: {
           assignedTo: associateId,

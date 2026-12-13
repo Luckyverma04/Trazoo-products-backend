@@ -1,3 +1,5 @@
+import { scoreLead, scoreFilter } from "../src/utils/leadScore.js";
+import { refreshScores, leadModels } from "../src/utils/refreshScores.js";
 import enquiryRouter from "../src/routes/enquiry.route.js";
 import Enquiry from "../src/models/enquiry.model.js";
 import test from "node:test";
@@ -70,6 +72,7 @@ test("HTTP auth and footprint limits include correlation IDs", async t => {
 });
 
 test("concurrent retries link one guest record and skip signed-in linking", async t => {
+  t.mock.method(VisitorSession, "find", () => ({ select: () => ({ lean: async () => [] }) }));
   const records = new Map();
   const links = new Set();
   t.mock.method(VisitorSession, "updateOne", async (_, change) => {
@@ -135,4 +138,46 @@ test("associate HTTP routes scope reads to the authenticated assignee", async t 
   assert.deepEqual(query.mock.calls[0].arguments[0], { _id: leadId, assignedTo: id });
   role = "customer";
   assert.equal((await fetch(base + "/my/leads", { headers })).status, 403);
+});
+
+test("lead bands, capped scores and duplicate signals are deterministic", () => {
+  assert.equal(scoreLead().leadTemperature, "Cold");
+  assert.equal(scoreLead({}, false, "ProposalRequest").leadTemperature, "Warm");
+  assert.equal(scoreLead({}, false, "KitEnquiry", { requestType: "customization" }).leadScore, 40);
+  const session = {
+    pagesVisited: [{ route: "/products", enteredAt: new Date(1) }, { route: "/products?q=kit", enteredAt: new Date(1800001) }],
+    productsTouched: Array.from({ length: 5 }, (_, productId) => ({ productId: String(productId), interactionTypes: ["PRODUCT_CLICK"] })),
+    submissions: [{ kind: "Enquiry" }], totalTimeSeconds: 120,
+  };
+  const result = scoreLead(session);
+  assert.equal(result.leadScore, 78);
+  assert.equal(result.leadTemperature, "Hot");
+  assert.ok(result.leadReasons.includes("Repeat visitor (+10)"));
+  session.productsTouched.push(session.productsTouched[0]);
+  session.submissions.push(session.submissions[0]);
+  assert.deepEqual(scoreLead(session), result);
+  assert.equal(scoreLead(session, true, "ProposalRequest").leadScore, 100);
+  assert.deepEqual(scoreFilter({ temperature: "Priority" }), { leadTemperature: "Hot" });
+  assert.deepEqual(scoreFilter({ temperature: { $ne: "Cold" } }), {});
+});
+
+test("session refresh updates all linked lead types without changing timestamps", async t => {
+  const session = { _id: "s", sessionId: "sid", visitorId: "vid", createdAt: new Date(2000), activityRevision: 2,
+    submissions: leadModels.map(Model => ({ kind: Model.modelName })) };
+  const query = rows => ({ select: () => ({ lean: async () => rows }) });
+  t.mock.method(VisitorSession, "find", () => query([session]));
+  t.mock.method(VisitorSession, "aggregate", async () => [{ _id: "vid", first: new Date(1) }]);
+  const writes = [];
+  t.mock.method(VisitorSession, "bulkWrite", async rows => writes.push(...rows));
+  for (const Model of leadModels) {
+    t.mock.method(Model, "find", () => query([{ _id: Model.modelName, guestSessionId: "sid" }]));
+    t.mock.method(Model, "bulkWrite", async rows => writes.push(...rows));
+  }
+  await refreshScores(["sid"]);
+  assert.equal(writes.length, 4);
+  for (const { updateOne } of writes) {
+    assert.equal(updateOne.update.$set.leadScore, 85);
+    assert.equal(updateOne.update.$set.scoreRevision, 2);
+    if (updateOne.filter._id !== "s") assert.equal(updateOne.timestamps, false);
+  }
 });

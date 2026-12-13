@@ -1,3 +1,4 @@
+import { scoreFilter, openEnquiry, scoreLead } from "../utils/leadScore.js";
 import { log } from "../utils/logger.js";
 import { enquiryTransitions } from "../models/enquiry.model.js";
 import { User } from "../models/user.model.js";
@@ -412,6 +413,8 @@ export const createManualLead = async (req, res) => {
   try {
     const lead = await Enquiry.create({
       ...req.body,
+      ...scoreLead(),
+      guestSessionId: undefined,
       leadSource: "SELF",
       status: "ACTIVE",
     });
@@ -438,7 +441,8 @@ export const getAllEnquiries = async (req, res) => {
     const endDate = req.query.endDate || "";
 
     const skip = (page - 1) * limit;
-    const query = {};
+    const query = scoreFilter(req.query);
+    if (req.query.temperature === "Priority") Object.assign(query, openEnquiry, { leadSource: { $ne: "SELF" } });
 
     // 🔍 Search by name, email, phone, company
     if (search) {
@@ -499,7 +503,7 @@ export const getAllEnquiries = async (req, res) => {
     }
 
     const enquiries = await Enquiry.find(query)
-      .sort({ createdAt: -1 })
+      .sort(req.query.temperature ? { leadScore: -1, createdAt: -1, _id: -1 } : { createdAt: -1 })
       .skip(skip)
       .limit(limit)
       .populate("assignedTo", "name email")
@@ -642,10 +646,13 @@ export const getMyLeads = async (req, res) => {
       filter.$or = ["fullName", "phone", "email", "company", "enquiryType", "requirement"].map(key => ({ [key]: term }));
     }
     if (req.query.linked === "true") filter.guestSessionId = { $exists: true };
+    const hotCount = await Enquiry.countDocuments({ ...filter, ...openEnquiry, leadTemperature: "Hot" });
+    Object.assign(filter, scoreFilter(req.query));
+    if (req.query.temperature === "Priority") filter.$and = [openEnquiry];
     const counts = await Enquiry.aggregate([{ $match: filter }, { $group: { _id: "$finalStatus", count: { $sum: 1 } } }]);
     if (req.query.status && req.query.status !== "ALL") filter.finalStatus = String(req.query.status);
     const leads = await Enquiry.find(filter)
-      .sort({ createdAt: -1 })
+      .sort(req.query.temperature ? { leadScore: -1, createdAt: -1, _id: -1 } : { createdAt: -1 })
       .skip(skip)
       .limit(limit)
       .select("-communications -history")
@@ -656,6 +663,7 @@ export const getMyLeads = async (req, res) => {
     res.status(200).json({
       success: true,
       leads,
+      hotCount,
       counts: Object.fromEntries(counts.map(item => [item._id, item.count])),
       pagination: {
         total,
@@ -691,6 +699,7 @@ export const uploadLeadsCSV = async (req, res) => {
             company: row.company?.trim() || "",
             location: row.city?.trim() || row.State?.trim() || "",
             lookingFor: row.category?.trim() || "",
+            ...scoreLead(),
             leadSource: "SELF",
             status: "ACTIVE",
           };

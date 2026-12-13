@@ -1,3 +1,5 @@
+import { scoreLead } from "./leadScore.js";
+import { updateScores } from "./refreshScores.js";
 import { createHash } from "node:crypto";
 import VisitorSession from "../models/VisitorSession.js";
 
@@ -8,7 +10,7 @@ export async function saveGuestLead(Model, req, fields) {
   const guest = req.body?.guestSession;
   const email = typeof fields.email === "string" ? fields.email.trim().toLowerCase() : "";
   if (req.user || req.headers.authorization || !email || !validId(guest?.sessionId) || !validId(guest?.visitorId)) {
-    return { record: await Model.create(fields), repeated: false };
+    return { record: await Model.create({ ...fields, ...scoreLead({}, false, Model.modelName, fields) }), repeated: false };
   }
   const { sessionId, visitorId } = guest;
   const filter = { sessionId, visitorId };
@@ -23,7 +25,7 @@ export async function saveGuestLead(Model, req, fields) {
   let record;
   let repeated = false;
   try {
-    record = await Model.create({ ...normalized, _id: id, guestSessionId: sessionId });
+    record = await Model.create({ ...normalized, ...scoreLead({}, false, Model.modelName, fields), _id: id, guestSessionId: sessionId });
   } catch (error) {
     if (error.code !== 11000) throw error;
     record = await Model.findOne({ _id: id, guestSessionId: sessionId, email });
@@ -31,6 +33,7 @@ export async function saveGuestLead(Model, req, fields) {
     repeated = true;
   }
   const update = {
+    $inc: { activityRevision: 1 },
     $addToSet: { leadEmails: email, submissions: { kind: Model.modelName, recordId: record._id, email } },
     $set: { updatedAt: new Date() },
   };
@@ -41,5 +44,6 @@ export async function saveGuestLead(Model, req, fields) {
     const retry = await VisitorSession.updateOne(filter, update);
     if (!retry.matchedCount) throw error;
   }
+  await updateScores([sessionId]);
   return { record, repeated };
 }

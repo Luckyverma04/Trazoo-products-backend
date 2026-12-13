@@ -1,3 +1,4 @@
+import { scoreFilter, openKit } from "../utils/leadScore.js";
 import mongoose from "mongoose";
 import { log } from "../utils/logger.js";
 import { getIndicativeUnitPrice, getCustomizationCost, kitLinePrice } from "../utils/pricing.js";
@@ -267,9 +268,10 @@ export const getAllKitEnquiries = async (req, res) => {
       endDate = ""
     } = req.query;
     
-    const query = {};
+    const query = scoreFilter(req.query);
     if (requestType) query.requestType = requestType;
     if (status) query.status = status.toUpperCase();
+    if (req.query.temperature === "Priority") query.$and = [openKit];
     
     if (search) {
       query.$or = [
@@ -328,7 +330,7 @@ export const getAllKitEnquiries = async (req, res) => {
     const [enquiries, total] = await Promise.all([
       KitEnquiry.find(query)
         .populate("selectedProducts.productId")
-        .sort({ createdAt: -1 })
+        .sort(req.query.temperature ? { leadScore: -1, createdAt: -1, _id: -1 } : { createdAt: -1 })
         .skip(skip)
         .limit(parseInt(limit))
         .lean(),

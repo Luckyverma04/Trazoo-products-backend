@@ -1,3 +1,4 @@
+import { scoreFields } from "../utils/leadScore.js";
 import mongoose from "mongoose";
 
 const proposalRequestSchema = new mongoose.Schema(
@@ -45,5 +46,8 @@ const proposalRequestSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+proposalRequestSchema.add(scoreFields);
+proposalRequestSchema.index({ leadTemperature: 1, createdAt: -1 });
 
 export default mongoose.model("ProposalRequest", proposalRequestSchema);

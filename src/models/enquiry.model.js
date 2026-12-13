@@ -1,3 +1,4 @@
+import { scoreFields } from "../utils/leadScore.js";
 import mongoose from "mongoose";
 
 /* ================= COMMUNICATION LOG ================= */
@@ -360,4 +361,7 @@ export const enquiryTransitions = {
 };
 
 enquirySchema.index({ assignedTo: 1, createdAt: -1 });
+enquirySchema.add(scoreFields);
+enquirySchema.index({ leadTemperature: 1, createdAt: -1 });
+
 export default mongoose.model("Enquiry", enquirySchema);

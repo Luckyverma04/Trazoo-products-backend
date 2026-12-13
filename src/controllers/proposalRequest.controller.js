@@ -1,3 +1,4 @@
+import { scoreFilter } from "../utils/leadScore.js";
 import { log } from "../utils/logger.js";
 import { saveGuestLead } from "../utils/guestLead.js";
 import ProposalRequest from "../models/proposalRequest.model.js";
@@ -79,7 +80,7 @@ export const getAllProposalRequests = async (req, res) => {
   try {
     const { dateFilter = "", startDate = "", endDate = "" } = req.query;
     
-    const query = {};
+    const query = scoreFilter(req.query);
 
     // 📅 Date filtering
     if (dateFilter && dateFilter !== "all") {
@@ -125,7 +126,7 @@ export const getAllProposalRequests = async (req, res) => {
       }
     }
 
-    const requests = await ProposalRequest.find(query).sort({ createdAt: -1 });
+    const requests = await ProposalRequest.find(query).sort(req.query.temperature ? { leadScore: -1, createdAt: -1, _id: -1 } : { createdAt: -1 });
     res.json(requests);
   } catch (error) {
     res.status(500).json({ message: error.message });

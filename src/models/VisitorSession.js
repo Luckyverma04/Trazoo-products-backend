@@ -1,3 +1,4 @@
+import { scoreFields } from "../utils/leadScore.js";
 import mongoose from "mongoose";
 
 const visitorSessionSchema = new mongoose.Schema(
@@ -15,6 +16,8 @@ const visitorSessionSchema = new mongoose.Schema(
       index: true,
     },
 
+    activityRevision: Number,
+    intentActions: [String],
     leadEmails: [String],
     submissions: [{ _id: false, kind: String, recordId: mongoose.Schema.Types.ObjectId, email: String }],
 
@@ -119,5 +122,8 @@ visitorSessionSchema.index({ isActive: 1, createdAt: -1 });
 
 // TTL Index - auto-delete sessions older than 180 days
 visitorSessionSchema.index({ createdAt: 1 }, { expireAfterSeconds: 180 * 24 * 60 * 60 });
+
+visitorSessionSchema.add(scoreFields);
+visitorSessionSchema.index({ leadTemperature: 1, createdAt: -1 });
 
 export default mongoose.models.VisitorSession || mongoose.model("VisitorSession", visitorSessionSchema);

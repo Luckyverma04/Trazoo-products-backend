@@ -1,3 +1,5 @@
+import { updateScores } from "../utils/refreshScores.js";
+import { openEnquiry, openKit } from "../utils/leadScore.js";
 import { log } from "../utils/logger.js";
 import mongoose from "mongoose";
 import Enquiry from "../models/enquiry.model.js";
@@ -171,6 +173,7 @@ export const ingestFootprint = async (req, res) => {
           referrer: event.referrer,
           pagesVisited: [],
           productsTouched: [],
+          intentActions: new Set(),
           totalTimeIncrement: 0,
           hasExit: false,
         };
@@ -199,6 +202,7 @@ export const ingestFootprint = async (req, res) => {
         }
       }
 
+      if (PRODUCT_EVENT_TYPES.has(event.eventType)) session.intentActions.add(event.eventType);
       if (PRODUCT_EVENT_TYPES.has(event.eventType) && (event.productId || event.productName)) {
         const touchKey = event.productId ? String(event.productId) : `name:${event.productName}`;
         let productTouch = session.productsTouched.find((p) => p._key === touchKey);
@@ -245,6 +249,7 @@ export const ingestFootprint = async (req, res) => {
       }
 
       const updateDoc = {
+        $inc: { activityRevision: 1 },
         $set: {
           visitorId: session.visitorId,
           device: session.device,
@@ -259,8 +264,9 @@ export const ingestFootprint = async (req, res) => {
         },
       };
 
+      if (session.intentActions.size) updateDoc.$addToSet = { intentActions: { $each: [...session.intentActions] } };
       if (session.totalTimeIncrement > 0) {
-        updateDoc.$inc = { totalTimeSeconds: session.totalTimeIncrement };
+        updateDoc.$inc.totalTimeSeconds = session.totalTimeIncrement;
       }
       if (Object.keys(pushFields).length > 0) {
         updateDoc.$push = pushFields;
@@ -277,6 +283,7 @@ export const ingestFootprint = async (req, res) => {
 
     if (bulkOps.length > 0) {
       await VisitorSession.bulkWrite(bulkOps);
+      await updateScores(Object.keys(sessionUpdates));
     }
 
     res.status(201).json({ success: true, received: enrichedEvents.length });
@@ -337,6 +344,7 @@ export const getDashboardOverview = async (req, res) => {
     const dateFilter = getDateFilter(range);
 
     const [
+      hotEnquiries, hotKits, hotProposals,
       totalEnquiries,
       totalKitEnquiries,
       totalProposals,
@@ -350,6 +358,9 @@ export const getDashboardOverview = async (req, res) => {
       enquiryTrend,
       productCategoryBreakdown,
     ] = await Promise.all([
+      Enquiry.countDocuments({ ...openEnquiry, leadTemperature: "Hot", leadSource: { $ne: "SELF" } }),
+      KitEnquiry.countDocuments({ ...openKit, leadTemperature: "Hot" }),
+      ProposalRequest.countDocuments({ leadTemperature: "Hot" }),
       Enquiry.countDocuments({ ...dateFilter, leadSource: { $ne: "SELF" } }),
       KitEnquiry.countDocuments(dateFilter),
       ProposalRequest.countDocuments(dateFilter),
@@ -357,18 +368,18 @@ export const getDashboardOverview = async (req, res) => {
       Enquiry.find({ ...dateFilter, leadSource: { $ne: "SELF" } })
         .sort({ createdAt: -1 })
         .limit(6)
-        .select("fullName email phone company enquiryType kitQuantity estimatedTotal status createdAt assignedTo")
+        .select("fullName email phone company enquiryType kitQuantity estimatedTotal status createdAt assignedTo leadScore leadTemperature leadReasons")
         .populate("assignedTo", "name email")
         .lean(),
       KitEnquiry.find(dateFilter)
         .sort({ createdAt: -1 })
         .limit(6)
-        .select("name email phone requestType customizationType quantity perKitPrice totalPrice status createdAt")
+        .select("name email phone requestType customizationType quantity perKitPrice totalPrice status createdAt leadScore leadTemperature leadReasons")
         .lean(),
       ProposalRequest.find(dateFilter)
         .sort({ createdAt: -1 })
         .limit(6)
-        .select("name email phone company programme qty deadline createdAt")
+        .select("name email phone company programme qty deadline createdAt leadScore leadTemperature leadReasons")
         .lean(),
       Enquiry.aggregate([
         { $match: { ...dateFilter, leadSource: { $ne: "SELF" } } },
@@ -403,6 +414,7 @@ export const getDashboardOverview = async (req, res) => {
     res.json({
       success: true,
       data: {
+        hotLeads: { enquiries: hotEnquiries, kits: hotKits, proposals: hotProposals },
         kpis: {
           totalEnquiries,
           totalKitEnquiries,

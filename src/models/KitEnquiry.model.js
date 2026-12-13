@@ -1,3 +1,4 @@
+import { scoreFields } from "../utils/leadScore.js";
 import mongoose from "mongoose";
 
 const kitEnquirySchema = new mongoose.Schema(
@@ -139,4 +140,7 @@ kitEnquirySchema.pre("validate", function (next) {
 });
 
 // prevents OverwriteModelError if imported more than once
+kitEnquirySchema.add(scoreFields);
+kitEnquirySchema.index({ leadTemperature: 1, createdAt: -1 });
+
 export default mongoose.models.KitEnquiry || mongoose.model("KitEnquiry", kitEnquirySchema);
